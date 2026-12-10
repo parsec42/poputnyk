@@ -7,12 +7,12 @@ starts. Tick boxes as you go. Thomas is the human tester for anything in-game.
 
 ## Phase 0 — Groundwork (no game code yet)
 - [ ] 0.1 Initialise git repo, push to GitHub (public if we want free SignPath signing).
-- [ ] 0.2 Choose licence (MIT suggested: compatible with UE4SS and SignPath Foundation).
+- [x] 0.2 Choose licence — MIT, copyright "Poputnyk contributors" (2026-12-10).
 - [ ] 0.3 Make CI (`.github/workflows/ci.yml`) green on the skeleton.
-- [ ] 0.4 Draft a polite message to Danyo123 (Nexus) asking whether Zone Companion could
+- [x] 0.4 Draft a polite message to Danyo123 (Nexus) asking whether Zone Companion could
       expose an interface (file, socket or Lua global) for external orders. Save draft in
       `docs/outreach/danyo123.md`. Thomas sends it. If yes → Phase 1 may use it as the body.
-- [ ] 0.5 Create `docs/GAME_API_NOTES.md` and `docs/OPEN_QUESTIONS.md`.
+- [x] 0.5 Create `docs/GAME_API_NOTES.md` and `docs/OPEN_QUESTIONS.md`.
 
 **Gate 0:** repo exists, CI green, outreach drafted.
 
