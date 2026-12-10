@@ -1,0 +1,117 @@
+# Work package — Poputnyk
+
+Each phase ends with a **gate**: acceptance criteria that must pass before the next phase
+starts. Tick boxes as you go. Thomas is the human tester for anything in-game.
+
+---
+
+## Phase 0 — Groundwork (no game code yet)
+- [ ] 0.1 Initialise git repo, push to GitHub (public if we want free SignPath signing).
+- [ ] 0.2 Choose licence (MIT suggested: compatible with UE4SS and SignPath Foundation).
+- [ ] 0.3 Make CI (`.github/workflows/ci.yml`) green on the skeleton.
+- [ ] 0.4 Draft a polite message to Danyo123 (Nexus) asking whether Zone Companion could
+      expose an interface (file, socket or Lua global) for external orders. Save draft in
+      `docs/outreach/danyo123.md`. Thomas sends it. If yes → Phase 1 may use it as the body.
+- [ ] 0.5 Create `docs/GAME_API_NOTES.md` and `docs/OPEN_QUESTIONS.md`.
+
+**Gate 0:** repo exists, CI green, outreach drafted.
+
+---
+
+## Phase 1 — Body: an NPC that obeys hotkeys (UE4SS Lua prototype)
+Goal: prove we can control one NPC. No AI yet.
+- [ ] 1.1 Install UE4SS dev build in the game; confirm `[Poputnyk] loaded` in UE4SS.log.
+- [ ] 1.2 With UE4SS live view / object dump + ue4ss-bridge, find: player pawn, NPC
+      character class, AI controller, and whatever drives "follow", "move to", "take cover",
+      "attack target". Record every finding in `docs/GAME_API_NOTES.md`.
+- [ ] 1.3 Spawn or pick one companion NPC (start with a nearby friendly stalker).
+- [ ] 1.4 Hotkeys: F (follow), H (hold/guard here), C (take cover), A (attack my target),
+      X (fall back to me). Each logs and visibly works.
+- [ ] 1.5 Companion survives save/load and fast travel (or document why not yet).
+- [ ] 1.6 Game-state snapshot function: player position/health, companion position/health,
+      current area name, nearby hostiles (count, distance, type), weather/emission flag,
+      time of day. Dump as JSON to log every 2 s.
+
+**Gate 1:** Thomas plays 15 min, all five orders work reliably, state JSON looks sane.
+
+---
+
+## Phase 2 — Bridge: game ↔ outside world
+- [ ] 2.1 Implement the protocol (`docs/PROTOCOL.md`): localhost TCP, newline-delimited JSON.
+      Start in Lua (luasocket in `ue4ss/Mods/shared`) for speed of iteration.
+- [ ] 2.2 Port the bridge to a UE4SS C++ mod (`game-mod/cpp`) with a background socket
+      thread and a game-thread command queue. Lua version stays as a fallback.
+- [ ] 2.3 `brain` CLI test client: `uv run poputnyk send follow` moves the NPC.
+- [ ] 2.4 State stream to brain at 2 Hz + immediate events (shot fired, hit, enemy
+      spotted, emission warning, companion downed).
+- [ ] 2.5 Hook/signature failure → log + disable, never crash (test by renaming a signature).
+
+**Gate 2:** round trip command → NPC moves in < 100 ms; state stream stable for 30 min.
+
+---
+
+## Phase 3 — Ears + reflexes (voice commands, no LLM)
+- [ ] 3.1 Push-to-talk (configurable key, default Left Alt — check it doesn't clash in-game;
+      fallback Caps Lock) with global hotkey while the game has focus.
+- [ ] 3.2 STT backend interface with two implementations: faster-whisper (small/base, CPU,
+      int8) and Parakeet TDT 0.6B v3. Pick via config. German + English.
+- [ ] 3.3 `intent.py` keyword/fuzzy fast path for the action list in EN + DE
+      ("cover me", "in Deckung", "folge mir", "bleib hier", ...). Unit tests for each.
+- [ ] 3.4 Latency logging: key release → transcript → command sent.
+
+**Gate 3:** voice "take cover" → NPC moves in < 800 ms on Thomas's PC, ≥ 95 % correct on a
+test list of 50 spoken commands.
+
+---
+
+## Phase 4 — Brain (local LLM)
+- [ ] 4.1 Bundle/launch `llama-server` as a child process; OpenAI-compatible client.
+- [ ] 4.2 Model shortlist + benchmark script `tools/bench_models.py` (latency, VRAM, JSON
+      validity, in-character quality). Candidates: Qwen 3/3.5 ~2–4B, Llama 3.2 3B,
+      Mistral-NeMo-Minitron 2B, Raon-1 nano (needs KRAFTON llama.cpp fork — test separately).
+- [ ] 4.3 Output contract: `{"say": str|null, "action": <enum from actions.yaml>|null,
+      "target": str|null}` enforced via GBNF / json_schema. Invalid output → no action.
+- [ ] 4.4 Prompt = character sheet + compact state summary + recent events + memory
+      snippets. Hard token budget (≤ 1,200 prompt tokens). Keep a stable prefix for KV cache.
+- [ ] 4.5 Proactive speech: event-driven triggers (emission warning, new area, long silence,
+      player low health) with cooldowns so he does not chatter.
+
+**Gate 4:** free conversation works; LLM never emits an action outside the list in 500
+fuzzed prompts; median reply start < 1.5 s on an 8 GB GPU with the game running.
+
+---
+
+## Phase 5 — Voice
+- [ ] 5.1 TTS interface; Pocket TTS (voice cloned from a 5–10 s sample Thomas records or
+      licenses — never clone a real person without consent), Piper fallback.
+- [ ] 5.2 Sentence streaming: speak sentence 1 while sentence 2 is generated.
+- [ ] 5.3 Audio plays positionally if the game API allows; otherwise plain playback with a
+      radio/PDA filter so it fits the Zone.
+- [ ] 5.4 Interrupt: pressing push-to-talk stops current speech.
+
+**Gate 5:** full loop speech → reply audio starts < 2 s median.
+
+---
+
+## Phase 6 — Rookie who grows (knowledge + memory)
+- [ ] 6.1 Files in `brain/data/character/`: `character.yaml` (fixed sheet), `knowledge_start.yaml`,
+      `lore_locked.yaml` (each entry has an unlock condition), `actions.yaml` link.
+- [ ] 6.2 Journal: per-save memory file (events, places visited together, trust/mood values).
+      Keyed to the game save so loading an old save restores the old memory.
+- [ ] 6.3 Retrieval: small local embedding model or BM25; top-k snippets into the prompt.
+- [ ] 6.4 Unlock engine: area visited, emission survived, faction met, N days together.
+
+**Gate 6:** after visiting a new area he talks about it later; on a fresh save he doesn't.
+
+---
+
+## Phase 7 — Packaging + release
+- [ ] 7.1 Nuitka one-file `Poputnyk.exe` (brain); models downloaded on first launch with
+      checksum verification into `%LOCALAPPDATA%\Poputnyk\models`.
+- [ ] 7.2 Inno Setup installer: finds the game folder, checks UE4SS, installs mod files,
+      installs brain, creates start-menu entry. Uninstaller removes everything.
+- [ ] 7.3 Signing via SignPath Foundation (OSS) — see `docs/RELEASE.md`.
+- [ ] 7.4 Release pipeline green: GitHub Release + Nexus upload + (optional) Workshop.
+- [ ] 7.5 Nexus page text, screenshots, VirusTotal link per release, AI disclosure tags.
+
+**Gate 7:** a clean Windows VM goes from download to talking companion in < 10 minutes.

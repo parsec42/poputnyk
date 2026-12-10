@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/poputnyk/protocol.v1.json",
+  "title": "Poputnyk protocol v1 message",
+  "type": "object",
+  "required": ["type"],
+  "oneOf": [
+    {"properties": {"type": {"const": "hello"}, "protocol_version": {"const": 1}, "client": {"type": "string"}}, "required": ["protocol_version"]},
+    {"properties": {"type": {"const": "hello_ack"}, "protocol_version": {"const": 1}, "mod": {"type": "string"}, "game_version": {"type": "string"}}, "required": ["protocol_version"]},
+    {"properties": {"type": {"const": "command"}, "id": {"type": "string"}, "action": {"type": "string"}, "target": {"type": ["string", "null"]}, "source": {"enum": ["fast_path", "llm", "debug"]}}, "required": ["id", "action"]},
+    {"properties": {"type": {"const": "ack"}, "id": {"type": "string"}, "ok": {"type": "boolean"}, "reason": {"type": "string"}}, "required": ["id", "ok"]},
+    {"properties": {"type": {"const": "state"}, "t": {"type": "number"}}, "required": ["t"]},
+    {"properties": {"type": {"const": "event"}, "name": {"type": "string"}, "data": {"type": "object"}}, "required": ["name"]},
+    {"properties": {"type": {"const": "speaking"}, "on": {"type": "boolean"}}, "required": ["on"]},
+    {"properties": {"type": {"const": "error"}, "code": {"type": "string"}}, "required": ["code"]}
+  ]
+}

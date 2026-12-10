@@ -1,0 +1,28 @@
+# Single source of truth for everything the companion is allowed to do.
+# The brain's fast path, the LLM grammar and the game mod all read this file.
+version: 1
+actions:
+  follow:
+    description: Follow the player at a short distance.
+    phrases: {en: ["follow me", "on me", "come on", "let's go"], de: ["folge mir", "komm mit", "mir nach", "los geht's"]}
+  hold:
+    description: Stay and guard the current spot.
+    phrases: {en: ["hold", "stay here", "guard this", "wait here"], de: ["bleib hier", "warte hier", "halt die stellung", "bewach das"]}
+  take_cover:
+    description: Move to the nearest cover.
+    phrases: {en: ["take cover", "get down", "cover"], de: ["in deckung", "deckung", "runter"]}
+  protect:
+    description: Stay close to the player and engage anything attacking them.
+    phrases: {en: ["cover me", "protect me", "watch my back"], de: ["gib mir deckung", "beschütz mich", "pass auf mich auf"]}
+  attack_target:
+    description: Attack the player's current target.
+    phrases: {en: ["attack", "shoot him", "take him out", "fire"], de: ["angriff", "schieß", "feuer", "erledige ihn"]}
+  fall_back:
+    description: Retreat to the player's position immediately.
+    phrases: {en: ["fall back", "retreat", "get back here"], de: ["rückzug", "zurück", "komm zurück"]}
+  hold_fire:
+    description: Stop shooting unless fired upon.
+    phrases: {en: ["hold fire", "don't shoot", "cease fire"], de: ["feuer einstellen", "nicht schießen"]}
+  free_fire:
+    description: Engage hostiles freely.
+    phrases: {en: ["weapons free", "fire at will"], de: ["feuer frei"]}

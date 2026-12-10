@@ -1,0 +1,163 @@
+name: Release
+
+# Push a tag like v0.2.0 to build, (optionally) sign, publish a GitHub Release,
+# upload to Nexus Mods and (optionally) update the Steam Workshop item.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version without the v (manual runs)"
+        required: true
+
+permissions:
+  contents: write
+
+env:
+  STALKER2_APP_ID: "1643320"
+
+jobs:
+  build:
+    runs-on: windows-latest
+    env:
+      # Job-level so step `if:` conditions can test whether the secrets exist.
+      UEPSEUDO_TOKEN: ${{ secrets.UEPSEUDO_TOKEN }}
+      SIGNPATH_API_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN }}
+    outputs:
+      version: ${{ steps.ver.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - id: ver
+        shell: bash
+        run: |
+          v="${{ github.event.inputs.version }}"
+          [ -z "$v" ] && v="${GITHUB_REF_NAME#v}"
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+
+      - uses: astral-sh/setup-uv@v6
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Test
+        working-directory: brain
+        run: |
+          uv sync --extra dev
+          uv run pytest -q
+
+      - name: Build Poputnyk.exe (Nuitka onefile)
+        working-directory: brain
+        shell: bash
+        run: |
+          uv pip install nuitka ordered-set zstandard
+          PYTHONPATH=src uv run python -m nuitka --onefile --assume-yes-for-downloads \
+            --output-dir=build --output-filename=Poputnyk.exe \
+            --include-data-files=../shared/actions.yaml=shared/actions.yaml \
+            --company-name="Poputnyk" --product-name="Poputnyk" \
+            --file-version=${{ steps.ver.outputs.version }}.0 \
+            --product-version=${{ steps.ver.outputs.version }}.0 \
+            src/poputnyk/__main__.py
+
+      # C++ UE4SS mod: only when the UEPseudo access token is configured (see game-mod/README.md).
+      - name: Build UE4SS C++ mod
+        if: ${{ env.UEPSEUDO_TOKEN != '' && hashFiles('game-mod/cpp/xmake.lua') != '' }}
+        shell: bash
+        run: echo "TODO(Phase 2.2) - xmake build of game-mod/cpp, output to game-mod/cpp/out"
+
+      - name: Package
+        shell: bash
+        run: |
+          args="--version ${{ steps.ver.outputs.version }} --exe brain/build/Poputnyk.exe"
+          [ -d game-mod/cpp/out ] && args="$args --cpp-dir game-mod/cpp/out"
+          python tools/package.py $args
+
+      - id: upload-unsigned
+        uses: actions/upload-artifact@v4
+        with:
+          name: unsigned-exe
+          path: brain/build/Poputnyk.exe
+
+      # Free code signing for open-source projects via SignPath Foundation (docs/RELEASE.md).
+      - name: Sign with SignPath
+        if: ${{ env.SIGNPATH_API_TOKEN != '' }}
+        uses: signpath/github-action-submit-signing-request@v1
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_POLICY_SLUG }}
+          github-artifact-id: ${{ steps.upload-unsigned.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: signed
+
+      - name: Re-package with signed exe
+        if: ${{ hashFiles('signed/Poputnyk.exe') != '' }}
+        shell: bash
+        run: |
+          args="--version ${{ steps.ver.outputs.version }} --exe signed/Poputnyk.exe"
+          [ -d game-mod/cpp/out ] && args="$args --cpp-dir game-mod/cpp/out"
+          python tools/package.py $args
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release
+          path: |
+            dist/Poputnyk-${{ steps.ver.outputs.version }}.zip
+            dist/workshop/**
+
+  github-release:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release
+          path: dist
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ needs.build.outputs.version }}
+          files: dist/Poputnyk-${{ needs.build.outputs.version }}.zip
+          generate_release_notes: true
+
+  nexus:
+    needs: build
+    if: ${{ vars.NEXUSMODS_FILE_ID != '' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release
+          path: dist
+      # Nexus says its v3 upload API is still in evaluation; pin the tag and re-check on updates.
+      - uses: Nexus-Mods/upload-action@v1.0.0-beta.11
+        with:
+          api_key: ${{ secrets.NEXUSMODS_API_KEY }}
+          file_id: ${{ vars.NEXUSMODS_FILE_ID }}
+          filename: dist/Poputnyk-${{ needs.build.outputs.version }}.zip
+          version: ${{ needs.build.outputs.version }}
+          display_name: Poputnyk ${{ needs.build.outputs.version }}
+          description: AI companion - main files (game mod + local AI app)
+
+  workshop:
+    needs: build
+    # Off until a Workshop item exists and we ship content the game can load from Workshop.
+    if: ${{ vars.STEAM_WORKSHOP_ENABLED == 'true' && vars.STEAM_WORKSHOP_ITEM_ID != '' }}
+    runs-on: windows-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release
+          path: dist
+      - uses: buildalon/setup-steamcmd@v1
+      - uses: buildalon/upload-steam@v1
+        with:
+          username: ${{ secrets.STEAM_USERNAME }}
+          config: ${{ secrets.STEAM_CONFIG }}
+          app_id: ${{ env.STALKER2_APP_ID }}
+          workshop_item_id: ${{ vars.STEAM_WORKSHOP_ITEM_ID }}
+          content_root: dist/workshop
+          description: Poputnyk ${{ needs.build.outputs.version }}

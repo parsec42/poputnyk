@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  brain:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: brain
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --extra dev
+      - run: uv run ruff check .
+      - run: uv run pytest -q
+
+  package-smoke:
+    runs-on: windows-latest
+    needs: brain
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Assemble archive layout (no exe)
+        run: python tools/package.py --version 0.0.0-ci
+      - uses: actions/upload-artifact@v4
+        with:
+          name: layout-preview
+          path: dist/Poputnyk-0.0.0-ci.zip
+          retention-days: 7

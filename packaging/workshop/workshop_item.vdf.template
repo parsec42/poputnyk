@@ -1,0 +1,9 @@
+"workshopitem"
+{
+  "appid"            "1643320"
+  "publishedfileid"  "${STEAM_WORKSHOP_ITEM_ID}"
+  "contentfolder"    "${CONTENT_DIR}"
+  "previewfile"      "${PREVIEW_PNG}"
+  "visibility"       "2"
+  "changenote"       "${CHANGENOTE}"
+}
