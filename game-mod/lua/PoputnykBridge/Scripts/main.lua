@@ -192,6 +192,9 @@ end
 local stop_distance = tonumber((Config.Companion or {}).stop_distance) or 3
 local follow_distance = tonumber((Config.Companion or {}).follow_distance) or 10
 local follow_interval = tonumber((Config.Companion or {}).follow_interval_ms) or 250
+-- After a re-send he needs time to plan and start moving; re-sending sooner restarts him.
+local resend_ticks = math.ceil((tonumber((Config.Companion or {}).resend_wait_ms) or 3000) / follow_interval)
+local wait_ticks = 0
 
 -- Speed (m/s) at which npc moves towards target; negative = moving away.
 local function approach_speed(npc, target)
@@ -203,6 +206,7 @@ local function approach_speed(npc, target)
 end
 
 LoopAsync(follow_interval, function()
+    if wait_ticks > 0 then wait_ticks = wait_ticks - 1 end
     if Companion.order == "follow" then
         ExecuteInGameThread(function()
             local ok, err = pcall(function()
@@ -217,9 +221,10 @@ LoopAsync(follow_interval, function()
                     end
                 elseif d > follow_distance then
                     local v = approach_speed(Companion.npc, player)
-                    if Companion.halted or v < 0.5 then
+                    if wait_ticks == 0 and (Companion.halted or v < 0.5) then
                         release(Companion.npc)
                         move_to_player(uid)
+                        wait_ticks = resend_ticks
                         log(string.format("follow: %.0f m away, approaching at %.1f m/s -> XAddMoveTo(%d)",
                             d, v, uid))
                     end
