@@ -72,9 +72,8 @@ You may get a short list of things to try in Live View if the dump alone is not 
 
 ## Step E — Test rounds (tasks 1.3–1.6)
 Each round: update `Mods\PoputnykBridge` from the repo, start the game, test, send `UE4SS.log`
-plus a sentence about what the NPC did. (UE4SS can reload Lua mods without restarting the
-game if `EnableHotReloadSystem = 1` is set in `UE4SS-settings.ini`; the reload key is
-usually Ctrl+R.)
+plus a sentence about what the NPC did. (Do not use UE4SS hot reload, Ctrl+R: it also
+reloads C++ mods and crashed the game with MagazinesRechambered installed.)
 
 | Task | Test |
 |---|---|

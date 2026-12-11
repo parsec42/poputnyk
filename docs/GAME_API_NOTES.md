@@ -12,7 +12,10 @@ version and date. Format: `Name — what it does — how found — verified on <
   `GenerateSDK()`, `DumpAllActors()`.
 - Game keys to avoid for our binds (UE4SS does not swallow keys): F5 quicksave, F8 quickload,
   numpad (moves the camera, tested 2026-12-11).
-- UE4SS Lua is 5.4; `UE4SS-settings.ini` `HotReloadKey = R` (Ctrl+R reloads all Lua mods).
+- UE4SS Lua is 5.4. **Do not use UE4SS hot reload (Ctrl+R)**: it re-installs *all* mods,
+  C++ ones included, and crashed the game on heliod 2026-12-11 while restarting
+  MagazinesRechamberedNative (also loaded: UObjectCacheMod, ZoneCompanion). Plain R does not
+  trigger it. `EnableHotReloadSystem = 0` on heliod again.
 
 Source of everything below unless noted: `UE4SS_ObjectDump.txt` (Ctrl+J) on build 26123434,
 2026-12-11, near friendly stalkers. Dumps live outside the repo in
