@@ -65,7 +65,8 @@ In game: console via F10 / Tilde (ConsoleEnablerMod). From Lua: call on the inst
   XAddMoveTo targets the player's exact position: the NPC runs into the player model.
   Re-sending it while he is moving restarts him (stop-and-go; every 250 ms = he only twitches).
 - `Agent:TogglePathFollowingComponent(false)` does **not** stop an NPC running an XAddMoveTo
-  order (tested 2026-12-11). Next try: `Obj:SetSpeedMultiplier(0)` (`GetSpeedMultiplier` to restore).
+  order (tested 2026-12-11). `Obj:SetSpeedMultiplier(0)` does not stop him either (tested
+  2026-12-11). Next try: `AM:XResetAI(UID)` when he is within stop_distance.
 - No per-NPC way to suspend the routine found yet. `EStateTag` (for `OP:XNpcSetStateTag`) is
   only movement/animation states (ShouldWalk 1, ShouldRun 2, Crouch 1024, ...). `EAIFeature`
   (for `AM:XActivateAIFeature`/`XDeactivateAIFeature`, global, no UID) has ALifeDirector 4096,

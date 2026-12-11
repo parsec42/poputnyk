@@ -6,7 +6,7 @@
 local TAG = "[Poputnyk] "
 local function log(msg) print(TAG .. tostring(msg) .. "\n") end
 
-local Companion = { npc = nil, uid = nil, order = "none", halted = false, speed = nil }
+local Companion = { npc = nil, uid = nil, order = "none", halted = false }
 local Config = {}  -- filled from config.ini below
 
 -- GSC developer console managers (CustomConsoleManagerAM, ...): see GAME_API_NOTES.md
@@ -57,19 +57,19 @@ local function companion_uid()
     return Companion.uid
 end
 
--- Follow halts the companion with Obj:SetSpeedMultiplier(0) (switching off his path following
--- did not stop him, 2026-12-11). Restore his speed before anything else moves him.
-local function halt(npc)
-    Companion.speed = npc:GetSpeedMultiplier()
-    npc:SetSpeedMultiplier(0)
+-- Follow halts the companion with XResetAI, meant to cancel his XAddMoveTo order. Neither
+-- TogglePathFollowingComponent(false) nor SetSpeedMultiplier(0) stopped him (2026-12-11).
+local function halt(uid)
+    local am = console_manager("AM")
+    if not am then error("CustomConsoleManagerAM not found") end
+    am:XResetAI(uid)
     Companion.halted = true
 end
 
 local function release(npc)
     if npc and npc:IsValid() then
-        -- Checks the speed itself: after a hot reload Companion.halted is lost (F7 frees him).
-        if npc:GetSpeedMultiplier() == 0 then npc:SetSpeedMultiplier(Companion.speed or 1) end
-        -- Repairs NPCs left without path following by the previous halt method; remove later.
+        -- Repairs NPCs left halted by the two earlier halt methods; remove later.
+        if npc:GetSpeedMultiplier() == 0 then npc:SetSpeedMultiplier(1) end
         npc:TogglePathFollowingComponent(true)
     end
     Companion.halted = false
@@ -226,7 +226,7 @@ LoopAsync(follow_interval, function()
                 local d = dist_m(player, Companion.npc)
                 if d <= stop_distance then
                     if not Companion.halted then
-                        halt(Companion.npc)
+                        halt(uid)
                         log(string.format("follow: %.1f m away -> halted", d))
                     end
                 elseif d > follow_distance then
