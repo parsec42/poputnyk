@@ -49,9 +49,11 @@ In game: console via F10 / Tilde (ConsoleEnablerMod). From Lua: call on the inst
 - `AM:XMoveToPlayer(int NPC_UID, EMovementBehaviour Behaviour)` — candidate for follow / fall back
   - Verified 2026-12-11: typed in the console (`XMoveToPlayer 717 3`, `... Run`,
     `... EMovementBehaviour::Run`) it does nothing visible. `XShowUnitAndSquadUIDs 30` works
-    (shows `uid: 717__squad_hex: 0x280003fc, is protected: 0`). Next: direct call from Lua via
-    `poputnyk_call AM XMoveToPlayer 717 3` to rule out console enum parsing.
-- `AM:XAddMoveTo(int UID)`, `AM:XResetAI(int UID)`
+    (shows `uid: 717__squad_hex: 0x280003fc, is protected: 0`). Called directly from Lua
+    (`poputnyk_call AM XMoveToPlayer 717 3`) it also does nothing → likely stripped in shipping.
+- `AM:XAddMoveTo(int UID)` — **verified 2026-12-11: NPC 717 moves** when called from Lua
+  (`FindFirstOf("CustomConsoleManagerAM"):XAddMoveTo(717)`). Wired to the fall_back order.
+- `AM:XResetAI(int UID)`
 - `AM:XOverrideCombatTacticsInRadius(float Radius, ECombatTactics)` — hold / attack / retreat
 - `AM:XActivateAIFeature(EAIFeature)` / `XDeactivateAIFeature` — global AI toggles
 - `AI2:XSetRelation(int FirstUID, int SecondUID, int Relation)`,

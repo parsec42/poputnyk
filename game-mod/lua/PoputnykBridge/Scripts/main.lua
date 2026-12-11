@@ -7,6 +7,21 @@ local TAG = "[Poputnyk] "
 local function log(msg) print(TAG .. tostring(msg) .. "\n") end
 
 local Companion = { npc = nil, order = "none" }
+local Config = {}  -- filled from config.ini below
+
+-- GSC developer console managers (CustomConsoleManagerAM, ...): see GAME_API_NOTES.md
+local function console_manager(group)
+    local mgr = FindFirstOf("CustomConsoleManager" .. group)
+    if mgr and mgr:IsValid() then return mgr end
+    return nil
+end
+
+-- Interim until Lua can find UIDs itself: [Companion] uid in config.ini.
+local function companion_uid()
+    local uid = tonumber((Config.Companion or {}).uid)
+    if not uid then error("no [Companion] uid in config.ini") end
+    return uid
+end
 
 -- ---------------------------------------------------------------------------
 -- Stubs to implement once the game API is known (Phase 1.2)
@@ -27,7 +42,14 @@ function Orders.hold()          log("order: hold (TODO)") end
 function Orders.take_cover()    log("order: take_cover (TODO)") end
 function Orders.protect()       log("order: protect (TODO)") end
 function Orders.attack_target() log("order: attack_target (TODO)") end
-function Orders.fall_back()     log("order: fall_back (TODO)") end
+function Orders.fall_back()
+    -- XAddMoveTo moved NPC 717 (verified 2026-12-11); XMoveToPlayer does nothing.
+    local uid = companion_uid()
+    local am = console_manager("AM")
+    if not am then error("CustomConsoleManagerAM not found") end
+    am:XAddMoveTo(uid)
+    log("order: fall_back -> XAddMoveTo(" .. uid .. ")")
+end
 function Orders.hold_fire()     log("order: hold_fire (TODO)") end
 function Orders.free_fire()     log("order: free_fire (TODO)") end
 
@@ -80,7 +102,7 @@ local function load_config()
     return {}
 end
 
-local Config = load_config()
+Config = load_config()
 
 -- ---------------------------------------------------------------------------
 -- Phase 1.4 hotkeys from [Keys] (run on the game thread)
@@ -119,8 +141,8 @@ RegisterConsoleCommandHandler("poputnyk_call", function(_, params, ar)
         ar:Log("usage: poputnyk_call <AM|AI2|VD|OP|AA|...> <Function> [args...]")
         return true
     end
-    local mgr = FindFirstOf("CustomConsoleManager" .. group)
-    if not mgr or not mgr:IsValid() then
+    local mgr = console_manager(group)
+    if not mgr then
         ar:Log("CustomConsoleManager" .. group .. " not found")
         return true
     end
