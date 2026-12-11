@@ -18,7 +18,11 @@ ps=$(cat <<PS
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
 \$path = '${game_dir}\\Stalker2\\Binaries\\Win64\\ue4ss\\UE4SS.log'
 \$pos = -1
-while (\$true) {
+# The SSH session process (parent of our shell). It is gone once SSH disconnects; without a
+# terminal nothing else ends this loop, so it checks for that itself.
+\$shell = (Get-CimInstance Win32_Process -Filter "ProcessId=\$PID").ParentProcessId
+\$session = (Get-CimInstance Win32_Process -Filter "ProcessId=\$shell").ParentProcessId
+while (Get-Process -Id \$session -ErrorAction SilentlyContinue) {
     if (Test-Path \$path) {
         \$len = (Get-Item \$path).Length
         if (\$pos -lt 0) { \$pos = [Math]::Max(0, \$len - 8192) }
@@ -39,10 +43,9 @@ PS
 )
 enc=$(printf '%s' "$ps" | iconv -t utf-16le | base64 -w0)
 
-# -tt: with a terminal the remote PowerShell ends when ssh disconnects (without one it keeps
-# running on the game PC). sed drops the terminal's escape codes and carriage returns.
-ssh -tt "$host" "powershell -NoProfile -NonInteractive -EncodedCommand $enc" \
-    | sed -u -e 's/\x1b\[[0-9;?]*[A-Za-z]//g; s/\x1b\][^\x07]*\x07//g; s/\r$//' \
+# No terminal (-tt would make Windows re-wrap long lines); sed drops the carriage returns.
+ssh "$host" "powershell -NoProfile -NonInteractive -EncodedCommand $enc" \
+    | sed -u -e 's/\r$//' \
     | if (( only_ours )); then
         grep --line-buffered -E '\[Poputnyk\]|Re-installing all mods|new UE4SS.log'
     else
