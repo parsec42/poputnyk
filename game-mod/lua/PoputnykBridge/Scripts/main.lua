@@ -156,6 +156,44 @@ RegisterConsoleCommandHandler("poputnyk_call", function(_, params, ar)
     return true
 end)
 
+-- ---------------------------------------------------------------------------
+-- Dev console command (Phase 1 discovery): list NPCs near the player with the
+-- GUID from CppMediator:GetGUID, to check it against XShowUnitAndSquadUIDs.
+--   poputnyk_npcs [radius in metres, default 30]
+-- ---------------------------------------------------------------------------
+local UEHelpers = require("UEHelpers")
+
+RegisterConsoleCommandHandler("poputnyk_npcs", function(_, params, ar)
+    local radius = (tonumber(params[1]) or 30) * 100  -- UE units are cm
+    local player = UEHelpers.GetPlayer()
+    local med = StaticFindObject("/Script/Stalker2.Default__CppMediator")
+    if not (player and player:IsValid() and med and med:IsValid()) then
+        ar:Log("player or CppMediator not found")
+        return true
+    end
+    local p = player:K2_GetActorLocation()
+    local count = 0
+    for _, npc in ipairs(FindAllOf("BP_AI_Human_C") or {}) do
+        if npc:IsValid() then
+            local l = npc:K2_GetActorLocation()
+            local d = math.sqrt((l.X - p.X) ^ 2 + (l.Y - p.Y) ^ 2 + (l.Z - p.Z) ^ 2)
+            if d <= radius then
+                count = count + 1
+                local ok, msg = pcall(function()
+                    return string.format("npc guid=%s dist=%.0fm hp=%.2f alive=%s player=%s %s",
+                        tostring(med:GetGUID(npc)), d / 100, npc:GetHP(), tostring(npc:IsAlive()),
+                        tostring(npc:IsCurrentPlayer()), npc:GetFName():ToString())
+                end)
+                if not ok then msg = "npc error: " .. tostring(msg) end
+                log(msg)
+                ar:Log(msg)
+            end
+        end
+    end
+    ar:Log(count .. " npc(s) within " .. radius / 100 .. " m")
+    return true
+end)
+
 -- Phase 2.1: luasocket server on 127.0.0.1:47017 goes here (see docs/PROTOCOL.md).
 -- Keep socket work non-blocking (settimeout(0)) and poll from a LoopAsync timer.
 

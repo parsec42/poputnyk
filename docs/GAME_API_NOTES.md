@@ -68,5 +68,17 @@ In game: console via F10 / Tilde (ConsoleEnablerMod). From Lua: call on the inst
 - Enums: `EMovementBehaviour` 1 Idle, 2 Walk, 3 Run, 4 Sprint, 5 Jogging;
   `ECombatTactics` 1 Hold, 2 Attack, 3 Retreat;
   `EAIFeature` bit flags (Tick 1, UpdateDecision 2, Threat 4, Combat 8, ... All 4194303).
+## CppMediator — GSC's Blueprint function library (263 members)
+Call on the class default object: `StaticFindObject("/Script/Stalker2.Default__CppMediator")`.
+Seen in dump, not yet tested:
+- `GetGUID(Actor) -> int`, `HasValidGUID(Actor) -> bool`, `GetActorByGuid(struct) -> Actor` —
+  possibly the NPC UID that `XAddMoveTo` needs (test: dev command `poputnyk_npcs`).
+- `GetFocusedEnemy(Obj) -> Obj` — for attack_target (the player's current enemy).
+- `ObjGetHP(Obj)`, `IsObjAlive(Obj)`, `IsMoving(Actor)`, `IsWalking(Actor)`,
+  `IsFarAwayFromPlayer(Location)`, `IsPlayerCloseToLocation(Location, Distance)`.
+- `CreateAIEvent(SenderObj, Location, EventType enum)`, `CreateAIVoiceEvent(SenderObj, Location, Direction)`.
+- `MakeInvulnerable(Obj)` / `ResetInvulnerable(Obj)`.
+- `Agent:TogglePathFollowingComponent` exists (params not checked yet).
+
 ## World state (area, weather, emission, time)
 ## Events worth hooking
