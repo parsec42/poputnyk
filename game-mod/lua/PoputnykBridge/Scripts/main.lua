@@ -174,21 +174,36 @@ for action, key_name in pairs(Config.Keys or {}) do
 end
 
 -- ---------------------------------------------------------------------------
--- Follow: while the order is "follow", re-send XAddMoveTo whenever the companion
--- is further away than [Companion] follow_distance. Any other order stops it.
+-- Follow: while the order is "follow", re-send XAddMoveTo when the companion is
+-- further away than [Companion] follow_distance and not already heading to the
+-- player (each re-send makes him stop and re-plan). Any other order stops it.
 -- ---------------------------------------------------------------------------
-local follow_distance = tonumber((Config.Companion or {}).follow_distance) or 6
+local follow_distance = tonumber((Config.Companion or {}).follow_distance) or 10
 local follow_interval = tonumber((Config.Companion or {}).follow_interval_ms) or 1500
+
+-- Speed (m/s) at which npc moves towards target; negative = moving away.
+local function approach_speed(npc, target)
+    local v, n, t = npc:GetVelocity(), npc:K2_GetActorLocation(), target:K2_GetActorLocation()
+    local dx, dy, dz = t.X - n.X, t.Y - n.Y, t.Z - n.Z
+    local len = math.sqrt(dx * dx + dy * dy + dz * dz)
+    if len == 0 then return 0 end
+    return (v.X * dx + v.Y * dy + v.Z * dz) / len / 100
+end
 
 LoopAsync(follow_interval, function()
     if Companion.order == "follow" then
         ExecuteInGameThread(function()
             local ok, err = pcall(function()
                 local uid = companion_uid()
-                local d = dist_m(get_player(), Companion.npc)
+                local player = get_player()
+                local d = dist_m(player, Companion.npc)
                 if d > follow_distance then
-                    move_to_player(uid)
-                    log(string.format("follow: %.0f m away -> XAddMoveTo(%d)", d, uid))
+                    local v = approach_speed(Companion.npc, player)
+                    if v < 0.5 then
+                        move_to_player(uid)
+                        log(string.format("follow: %.0f m away, approaching at %.1f m/s -> XAddMoveTo(%d)",
+                            d, v, uid))
+                    end
                 end
             end)
             if not ok then
