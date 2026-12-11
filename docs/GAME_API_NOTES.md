@@ -131,6 +131,19 @@ Seen in dump, not yet tested:
 - Loading a save replaces every NPC actor (717: `BP_AI_Human_C_2147465436` → `..._2147374947`);
   the UID stays. Keep the UID, not the actor, and look the actor up again (done in
   `companion_uid()`, 2026-12-11).
+- **A UID is not the same person in every save** (2026-12-11): in the save from 18:54, UID 717
+  is a different NPC (in power armour) than in the later saves. So a UID only identifies an
+  NPC within one running game; for saving the companion choice (task 1.5) something else is
+  needed. Re-finding by UID after loading *another* save can pick a different person.
+- In the later saves (after a quickload at ~19:07) 717 ignores `XAddMoveTo`, even after
+  `XResetAI` (both "ok"); in the 18:54 save the 717 there follows. Cause unknown.
+- `GetVelocity()` of a running NPC mostly reads 0 (distance 23 → 15 → 2.7 m in 12 s, logged
+  speed 0.0): his movement does not go through the velocity. The follow loop's
+  "approaching" check is therefore nearly always true; the re-send pause does the work.
+- Combat (18:54 save): he ignored the fight until he reached the player, then fought, but
+  follow's re-sends kept pulling him out of it. Follow must pause while he fights.
+  Candidates (dump, untested): `Agent:IsInThreat() -> bool`, `Obj:IsAiming()`, `Obj:IsShooting()`;
+  test with the dev command `poputnyk_comp <Function>`.
 - `GetFocusedEnemy(Obj) -> Obj` — for attack_target (the player's current enemy).
 - `ObjGetHP(Obj)`, `IsObjAlive(Obj)`, `IsMoving(Actor)`, `IsWalking(Actor)`,
   `IsFarAwayFromPlayer(Location)`, `IsPlayerCloseToLocation(Location, Distance)`.

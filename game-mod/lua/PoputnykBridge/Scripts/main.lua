@@ -292,6 +292,30 @@ RegisterConsoleCommandHandler("poputnyk_call", function(_, params, ar)
 end)
 
 -- ---------------------------------------------------------------------------
+-- Dev console command (Phase 1 discovery): call a function on the companion actor.
+-- Untested game functions can crash the game: try one at a time, quicksave first.
+--   poputnyk_comp <Function> [args...]   e.g. poputnyk_comp IsInThreat
+-- ---------------------------------------------------------------------------
+RegisterConsoleCommandHandler("poputnyk_comp", function(_, params, ar)
+    local fn = params[1]
+    if not fn then
+        ar:Log("usage: poputnyk_comp <Function> [args...]")
+        return true
+    end
+    local args = {}
+    for i = 2, #params do args[#args + 1] = parse_arg(params[i]) end
+    local ok, ret = pcall(function()
+        companion_uid()
+        return Companion.npc[fn](Companion.npc, table.unpack(args))
+    end)
+    local msg = "comp " .. tostring(Companion.uid) .. ":" .. fn .. "(" .. table.concat(params, " ", 2) .. ") -> "
+        .. (ok and ("ok" .. (ret ~= nil and (" = " .. tostring(ret)) or "")) or ("error: " .. tostring(ret)))
+    log(msg)
+    ar:Log(msg)
+    return true
+end)
+
+-- ---------------------------------------------------------------------------
 -- Dev console command (Phase 1 discovery): list NPCs near the player with the
 -- GUID from CppMediator:GetGUID, to check it against XShowUnitAndSquadUIDs.
 --   poputnyk_npcs [radius in metres, default 30]
