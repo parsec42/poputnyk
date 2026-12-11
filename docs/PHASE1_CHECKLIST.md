@@ -37,8 +37,9 @@ which option (A1/A2/A3) and its version, and `UE4SS.log`.
 3. [ ] Create an empty file `enabled.txt` inside `Mods\PoputnykBridge\`.
 4. [ ] Start the game, load a save. `UE4SS.log` must contain
        `[Poputnyk] loaded (prototype, protocol v1)`.
-5. [ ] Press Numpad 1–5. Each one must log `[Poputnyk] order: ... (TODO)`.
-       (Not F-keys: UE4SS does not block game keys, and F8 is quickload.)
+5. [ ] Press Ins, Home, Page Up, Del, End. Each one must log `[Poputnyk] order: ... (TODO)`.
+       Keys are set in `PoputnykBridge\config.ini`. UE4SS does not block game keys, so if one
+       of them does something in the game, change it there (F8 = quickload, numpad = camera).
        (The NPC does nothing yet — that is expected.)
 
 **→ send:** `UE4SS.log`. Task 1.1 is done when steps 4 and 5 show up.
@@ -78,7 +79,7 @@ usually Ctrl+R.)
 | Task | Test |
 |---|---|
 | 1.3 | Log names the chosen companion when you press any hotkey near a friendly stalker |
-| 1.4 | Numpad 1 follow, 2 hold, 3 take cover, 4 attack your target, 5 fall back — each visibly works |
+| 1.4 | Ins follow, Home hold, Page Up take cover, Del attack your target, End fall back — each visibly works |
 | 1.5 | Save, reload, fast travel — companion still answers (or we write down why not) |
 | 1.6 | Every 2 s the log shows a state JSON (positions, health, area, hostiles, weather, time) |
 

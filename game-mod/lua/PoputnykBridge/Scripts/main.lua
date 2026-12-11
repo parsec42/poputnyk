@@ -42,23 +42,67 @@ local function execute(action)
 end
 
 -- ---------------------------------------------------------------------------
--- Phase 1.4 hotkeys (run on the game thread)
--- Numpad, because UE4SS does not block game keys: F5/F8 are quicksave/quickload.
+-- Settings: PoputnykBridge\config.ini (all tunables live there, not in code)
 -- ---------------------------------------------------------------------------
-local binds = {
-    { Key.NUM_ONE, "follow" }, { Key.NUM_TWO, "hold" }, { Key.NUM_THREE, "take_cover" },
-    { Key.NUM_FOUR, "attack_target" }, { Key.NUM_FIVE, "fall_back" },
-}
-for _, b in ipairs(binds) do
-    RegisterKeyBind(b[1], function()
-        ExecuteInGameThread(function()
-            local ok, err = execute(b[2])
-            if not ok then log("order failed: " .. b[2] .. " " .. tostring(err)) end
+local function read_ini(path)
+    local f = io.open(path, "r")
+    if not f then return nil end
+    local ini, section = {}, nil
+    for raw in f:lines() do
+        local line = raw:gsub("%s*;.*$", "")
+        local s = line:match("^%s*%[([^%]]+)%]")
+        if s then
+            section = s
+            ini[s] = ini[s] or {}
+        else
+            local k, v = line:match("^%s*([%w_]+)%s*=%s*(%S+)")
+            if k and section then ini[section][k] = v end
+        end
+    end
+    f:close()
+    return ini
+end
+
+local function load_config()
+    local src = debug.getinfo(1, "S").source:gsub("^@", "")
+    local candidates = {
+        (src:match("^(.*)[/\\]Scripts[/\\][^/\\]+$") or "") .. "\\config.ini",
+        "ue4ss\\Mods\\PoputnykBridge\\config.ini",  -- relative to Win64, the game's working dir
+    }
+    for _, path in ipairs(candidates) do
+        local ini = read_ini(path)
+        if ini then
+            log("config: " .. path)
+            return ini
+        end
+    end
+    log("config.ini not found - hotkeys disabled")
+    return {}
+end
+
+local Config = load_config()
+
+-- ---------------------------------------------------------------------------
+-- Phase 1.4 hotkeys from [Keys] (run on the game thread)
+-- ---------------------------------------------------------------------------
+for action, key_name in pairs(Config.Keys or {}) do
+    local key = Key[key_name]
+    if not Orders[action] then
+        log("config: unknown action '" .. action .. "' - skipped")
+    elseif key == nil then
+        log("config: unknown key '" .. key_name .. "' for " .. action .. " - skipped")
+    else
+        RegisterKeyBind(key, function()
+            ExecuteInGameThread(function()
+                local ok, err = execute(action)
+                if not ok then log("order failed: " .. action .. " " .. tostring(err)) end
+            end)
         end)
-    end)
+        log("hotkey " .. key_name .. " -> " .. action)
+    end
 end
 
 -- Phase 2.1: luasocket server on 127.0.0.1:47017 goes here (see docs/PROTOCOL.md).
 -- Keep socket work non-blocking (settimeout(0)) and poll from a LoopAsync timer.
 
-log("loaded (prototype, protocol v1). Hotkeys Numpad 1-5 are placeholders until Phase 1.4.")
+log("loaded (prototype, protocol v1). Orders are placeholders until Phase 1.4.")

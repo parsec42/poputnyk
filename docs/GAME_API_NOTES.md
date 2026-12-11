@@ -10,7 +10,9 @@ version and date. Format: `Name — what it does — how found — verified on <
 - Built-in dump hotkeys (UE4SS `Mods/Keybinds`): Ctrl+J object dump, Ctrl+H C++ headers,
   Ctrl+Num7 all actors, Ctrl+Num9 UHT headers. Lua equivalents: `DumpAllObjects()`,
   `GenerateSDK()`, `DumpAllActors()`.
-- Game keys to avoid for our binds (UE4SS does not swallow keys): F5 quicksave, F8 quickload.
+- Game keys to avoid for our binds (UE4SS does not swallow keys): F5 quicksave, F8 quickload,
+  numpad (moves the camera, tested 2026-12-11).
+- UE4SS Lua is 5.4; `UE4SS-settings.ini` `HotReloadKey = R` (Ctrl+R reloads all Lua mods).
 
 ## Player
 ## NPC / companion

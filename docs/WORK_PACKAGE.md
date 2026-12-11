@@ -20,15 +20,15 @@ starts. Tick boxes as you go. Thomas is the human tester for anything in-game.
 
 ## Phase 1 — Body: an NPC that obeys hotkeys (UE4SS Lua prototype)
 Goal: prove we can control one NPC. No AI yet. Step-by-step for the tester: `docs/PHASE1_CHECKLIST.md`.
-- [ ] 1.1 Install UE4SS dev build in the game; confirm `[Poputnyk] loaded` in UE4SS.log.
+- [x] 1.1 Install UE4SS dev build in the game; confirm `[Poputnyk] loaded` in UE4SS.log. (2026-12-11, heliod)
 - [ ] 1.2 With UE4SS live view / object dump + ue4ss-bridge, find: player pawn, NPC
       character class, AI controller, and whatever drives "follow", "move to", "take cover",
       "attack target". Record every finding in `docs/GAME_API_NOTES.md`.
 - [ ] 1.3 Spawn or pick one companion NPC (start with a nearby friendly stalker).
-- [ ] 1.4 Hotkeys: Numpad 1 (follow), 2 (hold/guard here), 3 (take cover), 4 (attack my target),
-      5 (fall back to me). Each logs and visibly works. (Originally F/H/C/A/X, which clash with
-      interact, crouch and strafe; F-keys are out too: F5/F8 are quicksave/quickload, and UE4SS
-      does not block game keys.)
+- [ ] 1.4 Hotkeys from `PoputnykBridge/config.ini`, defaults Ins (follow), Home (hold/guard
+      here), Page Up (take cover), Del (attack my target), End (fall back to me). Each logs and
+      visibly works. UE4SS does not block game keys, so they must be keys the game ignores:
+      F/H/C/A/X, F5/F8 (quicksave/quickload) and the numpad (camera) are all taken.
 - [ ] 1.5 Companion survives save/load and fast travel (or document why not yet).
 - [ ] 1.6 Game-state snapshot function: player position/health, companion position/health,
       current area name, nearby hostiles (count, distance, type), weather/emission flag,
