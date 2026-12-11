@@ -19,6 +19,12 @@ Full conversation: kept privately by Thomas (not in this public repo).
 - Nexus: no Donation Points for any file that contains his parts (see RELEASE.md).
 - Players may still install Zone Companion itself as a separate requirement.
 
+### Decision (Thomas, 2026-12-11): we do not use his parts
+We want Nexus Donation Points / donations later, so **nothing from Zone Companion goes into
+Poputnyk**: no code, no looking inside his DLL (`ZoneCompanionAsi.dll`, `main.dll`) or paks.
+We build follow etc. on our own findings (game functions, see GAME_API_NOTES.md). Watching his
+mod's visible behaviour in game is fine. We don't ask him for help for now.
+
 ---
 
 ## Original draft (not sent — Thomas wrote his own message)
