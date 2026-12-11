@@ -33,6 +33,19 @@ Goal: prove we can control one NPC. No AI yet. Step-by-step for the tester: `doc
       visibly works. UE4SS does not block game keys, so they must be keys the game ignores:
       F/H/C/A/X, F5/F8 (quicksave/quickload) and the numpad (camera) are all taken.
 - [ ] 1.5 Companion survives save/load and fast travel (or document why not yet).
+- [ ] 1.6 Game-state snapshot function: player position/health, companion position/health,
+      current area name, nearby hostiles (count, distance, type), weather/emission flag,
+      time of day. Dump as JSON to log every 2 s.
+
+**Gate 1A (control):** Thomas plays 15 min, all five orders work reliably, state JSON looks sane.
+
+### Phase 1B — Tactical base (mandatory before Phase 2; user decision 2026-12-11)
+A stalker companion, not a goofball the first boar kills. Everything here is reflex-level:
+it runs in the mod without the LLM (golden rule 1); later the LLM may only set the overall
+attitude ("careful", "snipe from the hill"). Approach: steer the game's own AI (its pathing,
+cover use, anomaly avoidance) with goals instead of re-implementing it. Tactics tables
+(mutant reactions, weapon roles, distances) live in a data file, not in code. Draft
+behaviours: `docs/TACTICS.md`. Engine findings: GAME_API_NOTES "Navigation, cover, tactics".
 - [ ] 1.7 Low-profile default behaviour (user requirement, 2026-12-11): while following he
       sneaks when the player sneaks, keeps a low profile, and only engages when the player
       engages or is shot at. Needs, each to be found and tested: player crouching
@@ -41,11 +54,28 @@ Goal: prove we can control one NPC. No AI yet. Step-by-step for the tester: `doc
       engaging on his own (per-NPC relations via `AI2:XSetRelation`, quest behaviour Pacifist,
       `AM:XOverrideCombatTacticsInRadius`?); noticing that the player shoots or is hit
       (damage data carries `DamageDealerUID`). Builds on `hold_fire`/`free_fire`/`protect`.
-- [ ] 1.6 Game-state snapshot function: player position/health, companion position/health,
-      current area name, nearby hostiles (count, distance, type), weather/emission flag,
-      time of day. Dump as JSON to log every 2 s.
+- [ ] 1.8 Prerequisites, each found and tested: move him to **any point** (today only to the
+      player), with a stance (walk/run/crouch); make him aim at a point/target; read the
+      game's cover database; read his weapon type; list nearby enemies with type (human,
+      zombie, each mutant class).
+- [ ] 1.9 Mirror the player: crouches when the player crouches, aims in the player's
+      direction when the player walks aiming, takes cover near the player's cover.
+- [ ] 1.10 Anomalies: never walks into one (check what the native pathing already avoids,
+      especially on our move orders).
+- [ ] 1.11 Threat response by enemy type: humans/zombies → cover first; per mutant class its
+      own reaction (draft table in `docs/TACTICS.md`), e.g. snorks/bloodsuckers → high ground
+      (car roof, building). Car roofs are probably not reachable for NPCs; find out, fall back
+      to reachable high ground or a doorway/corridor.
+- [ ] 1.12 Weapon roles: shotgun → assault by bounding cover to cover; assault rifle →
+      mid-range cover, suppressive fire; sniper rifle → stay far back, pick targets off.
+- [ ] 1.13 Terrain awareness: underground, buildings, forest, swamp (area/level name, indoor
+      flag) feeding the choices above.
+- [ ] 1.14 Dynamic cover search: from the game's cover database if readable, else our own
+      (line-of-sight checks from the enemy positions).
 
-**Gate 1:** Thomas plays 15 min, all five orders work reliably, state JSON looks sane.
+**Gate 1B:** with each weapon class he fights humans sensibly from cover; against a boar,
+a dog pack, a snork and a bloodsucker he reacts as the table says; he sneaks when the
+player sneaks, engages only when the player does or is shot at, and never dies to an anomaly.
 
 ---
 
@@ -115,34 +145,6 @@ fuzzed prompts; median reply start < 1.5 s on an 8 GB GPU with the game running.
 - [ ] 6.4 Unlock engine: area visited, emission survived, faction met, N days together.
 
 **Gate 6:** after visiting a new area he talks about it later; on a fresh save he doesn't.
-
----
-
-## Phase 8 — Tactical companion (vision, user 2026-12-11)
-Goal: a stalker who survives the Zone by himself and never breaks immersion. Reflex-level
-behaviour: runs in the mod/bridge without the LLM (golden rule 1); the LLM may only set the
-overall attitude ("careful", "snipe from the hill"). Approach: steer the game's own AI
-(its pathing, cover use, anomaly avoidance) with goals, rather than re-implement it.
-- [ ] 8.0 Prerequisites, each to be found and tested (see GAME_API_NOTES "Navigation, cover,
-      tactics"): move him to **any point** (today only to the player), with a stance
-      (walk/run/crouch); make him aim at a point/target; read the game's cover database;
-      read his weapon type; read nearby enemies with type (human, zombie, snork, bloodsucker).
-- [ ] 8.1 Mirror the player: crouches when the player crouches, aims in the player's
-      direction when the player walks aiming, takes cover near the player's cover.
-- [ ] 8.2 Anomalies: never walks into one (check what the native pathing already avoids,
-      especially on our move orders).
-- [ ] 8.3 Threat response by enemy type: humans/zombies → cover first; snorks/bloodsuckers →
-      high ground (car roof, building). Car roofs are probably not reachable for NPCs; find
-      out, fall back to reachable high ground or a doorway/corridor.
-- [ ] 8.4 Weapon roles: shotgun → assault by bounding cover to cover; assault rifle → mid-range
-      cover, suppressive fire; sniper rifle → stay far back, pick targets off.
-- [ ] 8.5 Terrain awareness: underground, buildings, forest, swamp (area/level name, indoor
-      flag) feeding the choices above.
-- [ ] 8.6 Dynamic cover search: from the game's cover database if readable, else our own
-      (line-of-sight checks from the enemy positions).
-
-**Gate 8:** in a firefight with humans, then with a bloodsucker, he behaves differently and
-sensibly with each weapon class, and never dies to an anomaly.
 
 ---
 

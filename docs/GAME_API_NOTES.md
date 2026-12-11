@@ -153,7 +153,7 @@ Seen in dump, not yet tested:
 - `MakeInvulnerable(Obj)` / `ResetInvulnerable(Obj)`.
 - `Agent:TogglePathFollowingComponent` exists (params not checked yet).
 
-## Navigation, cover, tactics (dump only, 2026-12-11; for Phase 8)
+## Navigation, cover, tactics (dump only, 2026-12-11; for Phase 1B)
 - **No UE navmesh in use:** at dump time only `Default__RecastNavMesh` exists, no live
   RecastNavMesh (one `NavMeshBoundsVolume` is placed in WorldMap_WP). `NavigationSystemV1`
   queries (`FindPathToLocationSynchronously`, `K2_ProjectPointToNavigation`, ...) are reflected
@@ -170,6 +170,11 @@ Seen in dump, not yet tested:
 - Avoidance: `DynamicObstacleAvoidanceManager`, `Obj:ShouldAvoidDangerPolygons`,
   `Agent:SpawnDangerArea`, `IM:XHighlightDangerAreas`: anomaly avoidance looks native.
 - Crouch: `Obj:IsCrouching`, hookable `PC:OnCrouchPressed/Released` (player).
+- Mutant classes (BlueprintGeneratedClass `BP_AI_<name>_C`): Blinddog, Bloodsucker, Boar,
+  Burer, Cat, Chimera, Controller, Deer, Flesh, Poltergeist (+ E_/F_/T_ variants),
+  Pseudodog, Pseudogiant, Snork, Tushkan; `_Collar_` variants of Blinddog, Bloodsucker,
+  Cat, Controller, Pseudogiant, Snork. Zombies are humans (`BP_AI_Human_C`?) — untested.
+  Enums `EObjType`, `EMutantAttackType` (values not read yet).
 
 ## World state (area, weather, emission, time)
 ## Events worth hooking
