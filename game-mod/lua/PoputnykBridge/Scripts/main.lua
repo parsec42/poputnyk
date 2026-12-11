@@ -6,7 +6,7 @@
 local TAG = "[Poputnyk] "
 local function log(msg) print(TAG .. tostring(msg) .. "\n") end
 
-local Companion = { npc = nil, uid = nil, order = "none", halted = false }
+local Companion = { npc = nil, uid = nil, order = "none", halted = false, sprinting = false }
 local Config = {}  -- filled from config.ini below
 
 -- GSC developer console managers (CustomConsoleManagerAM, ...): see GAME_API_NOTES.md
@@ -66,6 +66,14 @@ local function halt(uid)
     Companion.halted = true
 end
 
+-- OP:XNpcSetStateTag(NpcUID, EStateTag, bEnabled); EStateTag::ShouldSprint = 4 (GAME_API_NOTES.md)
+local function set_sprint(on)
+    local op = console_manager("OP")
+    if not op then error("CustomConsoleManagerOP not found") end
+    op:XNpcSetStateTag(Companion.uid, 4, on)
+    Companion.sprinting = on
+end
+
 -- Phase 1.3: the nearest living NPC within [Companion] take_along_radius becomes the companion.
 -- Not yet checked: whether he is friendly (no reflected relation getter found so far).
 local function take_along()
@@ -73,7 +81,9 @@ local function take_along()
     for _, e in ipairs(npcs_near(radius)) do
         if e.npc:IsAlive() and not e.npc:IsCurrentPlayer() then
             Companion.halted = false
+            if Companion.uid then pcall(set_sprint, false) end
             Companion.npc, Companion.uid, Companion.order = e.npc, mediator():GetGUID(e.npc), "none"
+            pcall(set_sprint, false)  -- also clears a tag left by a hot reload
             log(string.format("companion: uid %d at %.0f m (%s)",
                 Companion.uid, e.dist_m, e.npc:GetFName():ToString()))
             return
@@ -112,6 +122,7 @@ local function execute(action)
     local fn = Orders[action]
     if not fn then return false, "unknown_action" end
     Companion.halted = false
+    if Companion.sprinting then pcall(set_sprint, false) end
     local ok, err = pcall(fn)
     if ok then Companion.order = action end
     return ok, err
@@ -191,6 +202,7 @@ end
 -- (each re-send makes him stop and re-plan). Any other order stops following.
 -- ---------------------------------------------------------------------------
 local stop_distance = tonumber((Config.Companion or {}).stop_distance) or 3
+local sprint_distance = tonumber((Config.Companion or {}).sprint_distance) or 20
 local follow_distance = tonumber((Config.Companion or {}).follow_distance) or 10
 local follow_interval = tonumber((Config.Companion or {}).follow_interval_ms) or 250
 -- After a re-send he needs time to plan and start moving; re-sending sooner restarts him.
@@ -214,6 +226,10 @@ LoopAsync(follow_interval, function()
                 local uid = companion_uid()
                 local player = get_player()
                 local d = dist_m(player, Companion.npc)
+                if (d > sprint_distance) ~= Companion.sprinting then
+                    set_sprint(d > sprint_distance)
+                    log(string.format("follow: %.0f m away -> sprint %s", d, tostring(Companion.sprinting)))
+                end
                 if d <= stop_distance then
                     if not Companion.halted then
                         halt(uid)
