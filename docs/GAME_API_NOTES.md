@@ -142,8 +142,10 @@ Seen in dump, not yet tested:
   the approach speed from the change in distance per tick instead.
 - Combat (18:54 save): he ignored the fight until he reached the player, then fought, but
   follow's re-sends kept pulling him out of it. Follow must pause while he fights.
-  Candidates (dump, untested): `Agent:IsInThreat() -> bool`, `Obj:IsAiming()`, `Obj:IsShooting()`;
-  test with the dev command `poputnyk_comp <Function>`.
+- **`Agent:IsInThreat() -> bool` tells whether an NPC is in combat** (verified 2026-12-11 on
+  717 via `poputnyk_comp`: false when calm, true during a fight, no crash). `Obj:IsAiming()`
+  and `Obj:IsShooting()` stayed false even while he fought: useless for NPCs. Follow now
+  pauses (no XAddMoveTo, no XResetAI) while IsInThreat is true.
 - `GetFocusedEnemy(Obj) -> Obj` — for attack_target (the player's current enemy).
 - `ObjGetHP(Obj)`, `IsObjAlive(Obj)`, `IsMoving(Actor)`, `IsWalking(Actor)`,
   `IsFarAwayFromPlayer(Location)`, `IsPlayerCloseToLocation(Location, Distance)`.

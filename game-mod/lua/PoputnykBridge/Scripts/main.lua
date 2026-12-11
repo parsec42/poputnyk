@@ -212,6 +212,7 @@ local lost_logged = false
 -- Approach speed (m/s, negative = gap growing) from the change in distance since the last
 -- tick. Not GetVelocity(): it reads 0 while an NPC runs (2026-12-11).
 local last_d = nil
+local fighting = false
 
 LoopAsync(follow_interval, function()
     if wait_ticks > 0 then wait_ticks = wait_ticks - 1 end
@@ -225,6 +226,13 @@ LoopAsync(follow_interval, function()
                 local d = dist_m(player, Companion.npc)
                 local v = last_d and (last_d - d) / (follow_interval / 1000) or 0
                 last_d = d
+                -- While he fights, leave him alone: re-sends pull him out of the fight and
+                -- XResetAI would end it. Agent:IsInThreat() is true in combat (2026-12-11).
+                if Companion.npc:IsInThreat() ~= fighting then
+                    fighting = not fighting
+                    log(fighting and "follow: he is fighting - paused" or "follow: fight over - following again")
+                end
+                if fighting then return end
                 if d <= stop_distance then
                     if not Companion.halted then
                         halt(uid)
