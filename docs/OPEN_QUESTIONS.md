@@ -11,3 +11,10 @@
   see GAME_API_NOTES.md.
 - Do the `X*` console commands work in the shipping build, and does `XMoveToPlayer` make an NPC
   follow or only walk to the player once?
+- The Home key (hold) did not stop follow (2026-12-11, game streamed via Moonlight): the log has
+  no "order: hold" line, so the key press never reached the mod (the hold order itself would end
+  follow). No other UE4SS mod binds Home. Does the game or Moonlight swallow Home? Until
+  known, only Ctrl+R stops follow. Needed: a stop that works for sure, and a check of each key.
+- After a quickload 717 ignores `XAddMoveTo` (speed 0, even when picked fresh with F7 at 1 m;
+  before the quickload the same command worked). Stuck orders in his saved AI state, or a
+  scripted state? Test: `XResetAI 717`, then `XAddMoveTo 717` by hand.
