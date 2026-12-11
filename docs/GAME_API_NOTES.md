@@ -14,8 +14,50 @@ version and date. Format: `Name — what it does — how found — verified on <
   numpad (moves the camera, tested 2026-12-11).
 - UE4SS Lua is 5.4; `UE4SS-settings.ini` `HotReloadKey = R` (Ctrl+R reloads all Lua mods).
 
+Source of everything below unless noted: `UE4SS_ObjectDump.txt` (Ctrl+J) on build 26123434,
+2026-12-11, near friendly stalkers. Dumps live outside the repo in
+`~/Documents/projects/poputnyk-dumps/`. "Verified" = tested in game; everything else is
+only seen in the dump.
+
+## Key fact: GSC's game logic is mostly not reflected
+`FollowNPCSubsystem` (TickableWorldSubsystem, 2 live instances), `GSCAIController`
+(subclass of AIModule.AIController), `NPCComponent`, `SquadStrategy` have **0 reflected
+functions/properties**. No live AIController instances exist (only `Default__`), so NPCs are
+not driven by UE's AI framework and `AIController:MoveToActor` etc. are useless. NPC AI is
+GSC-native. Reachable from UE4SS: the `Obj` class and the developer console managers below.
+
 ## Player
+- `BP_Stalker2PlayerContoller_C` (sic, typo is GSC's) : `Stalker2PlayerController` — the player controller.
+- Player pawn is also an `Obj`; `Obj:IsCurrentPlayer()` tells it apart from NPCs.
+
 ## NPC / companion
-## AI controller / orders
+- NPC class chain: `/Game/GameLite/Blueprints/Characters/NPC/Final/BP_AI_Human.BP_AI_Human_C`
+  → `Stalker2.Agent` → `Stalker2.Obj` → `Stalker2.ModelCharacter` → `Engine.Character`.
+  24 `BP_AI_Human_C` instances in the loaded area at dump time.
+- `Obj` (544 members) readable state: `GetHP`, `GetMaxHP`, `IsAlive`, `IsWounded`, `GetRank`,
+  `IsCrouching`, `IsAiming`, `IsShooting`, `IsMoving`, `GetMovementBehaviour`, `IsHuman`,
+  `IsZombie`, `IsCurrentPlayer`, ... ; `Agent:IsInThreat`. Setter `Obj:SetTargetUID(UID)`.
+- **No reflected way to read an NPC's UID** (struct `Stalker2.UID {int UID}`); UIDs appear in
+  `BriefDamageData:AttackerUID`, `CommonHitArgs:DamageDealerUID`, `DialogFolderInfo:MemberUID`.
+  Manual: console `XShowUnitAndSquadUIDs <Radius>` draws UIDs over NPCs.
+
+## AI controller / orders — GSC developer console commands
+Reflected `UFUNCTION`s on `Stalker2.CustomConsoleManager*` classes. Live instances hang off
+`/Engine/Transient.Stalker2GameEngine_*:BP_Global_C_*.CustomConsoleManagerAM_*` etc.
+In game: console via F10 / Tilde (ConsoleEnablerMod). From Lua: call on the instance
+(e.g. `FindFirstOf("CustomConsoleManagerAM"):XMoveToPlayer(uid, 3)`) — not tested yet.
+- `AM:XMoveToPlayer(int NPC_UID, EMovementBehaviour Behaviour)` — candidate for follow / fall back
+- `AM:XAddMoveTo(int UID)`, `AM:XResetAI(int UID)`
+- `AM:XOverrideCombatTacticsInRadius(float Radius, ECombatTactics)` — hold / attack / retreat
+- `AM:XActivateAIFeature(EAIFeature)` / `XDeactivateAIFeature` — global AI toggles
+- `AI2:XSetRelation(int FirstUID, int SecondUID, int Relation)`,
+  `AI2:XSetRelationBetweenFactions(str, str, int)`
+- `VD:XShowUnitAndSquadUIDs(float Radius)`, `VD:XProtectSquad(str SquadUID, bool)`
+- `AA:XTeleportNPCToPlayer(str NPCSID)`, `AA:XTeleportNPCToSpawn(str NPCSID)`
+- `OP:XNpcSetStateTag(int NpcUID, EStateTag, bool)` (e.g. Crouch = 1024)
+- `IM:XHighlightCovers(str NavMeshAgentName)`; exe also has `XToggleStaticCovers`
+- Enums: `EMovementBehaviour` 1 Idle, 2 Walk, 3 Run, 4 Sprint, 5 Jogging;
+  `ECombatTactics` 1 Hold, 2 Attack, 3 Retreat;
+  `EAIFeature` bit flags (Tick 1, UpdateDecision 2, Threat 4, Combat 8, ... All 4194303).
 ## World state (area, weather, emission, time)
 ## Events worth hooking
