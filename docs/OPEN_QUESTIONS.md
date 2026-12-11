@@ -13,8 +13,10 @@
   follow or only walk to the player once?
 - The Home key (hold) did not stop follow (2026-12-11, game streamed via Moonlight): the log has
   no "order: hold" line, so the key press never reached the mod (the hold order itself would end
-  follow). No other UE4SS mod binds Home. Does the game or Moonlight swallow Home? Until
-  known, only Ctrl+R stops follow. Needed: a stop that works for sure, and a check of each key.
+  follow). No other UE4SS mod binds Home. A second try at 19:34 worked ("order: hold", follow
+  stopped), so presses get lost now and then (Moonlight? console open?). Watch for it.
 - After a quickload 717 ignores `XAddMoveTo` (speed 0, even when picked fresh with F7 at 1 m;
   before the quickload the same command worked). Stuck orders in his saved AI state, or a
-  scripted state? Test: `XResetAI 717`, then `XAddMoveTo 717` by hand.
+  scripted state? `XResetAI 717` then `XAddMoveTo 717` by hand: both "ok", he still does not
+  move (19:36). Next: does another NPC react (717-specific or global)? Does 717 react in a save
+  from before any orders were sent?
