@@ -84,6 +84,22 @@ In game: console via F10 / Tilde (ConsoleEnablerMod). From Lua: call on the inst
 - Enums: `EMovementBehaviour` 1 Idle, 2 Walk, 3 Run, 4 Sprint, 5 Jogging;
   `ECombatTactics` 1 Hold, 2 Attack, 3 Retreat;
   `EAIFeature` bit flags (Tick 1, UpdateDecision 2, Threat 4, Combat 8, ... All 4194303).
+## Quest system: GSC's own AI behaviours (lead, not usable from Lua yet)
+No public API documentation exists (2026-12-11): the Zone Kit modding guide (cdn.stalker2.com,
+`S2_HoC-Zone_Kit_Full_Modding_Guide.pdf`) only covers creating, packing and uploading mods; the
+X* console commands are undocumented debug commands. But quests (defined in `.cfg` files) have
+node types that drive NPCs, per the dump:
+- `EQuestNodeType`: SetAIBehavior, AddOrRemoveFromSquad, ResetAI, ChangeRelationships,
+  SetPersonalRestriction, TeleportCharacter, Spawn, SpawnSingleObj, SpawnSquad, Despawn,
+  SendSignal, OnSignalReceived, ConsoleCommand, OnNPCDeathEvent, ...
+- `EBehaviorType` (for SetAIBehavior): Kill, **Follow**, Panic, Rest, Flee, Sleep, **Stay**,
+  Berserk, Pacifist, Confused, **Guard**, **MoveTo**, **Escort**, Patrol, **ShootTarget**,
+  AttackLair, UseAbility, BaseSquad, Loot, PrepareForAttack.
+- No reflected property or function uses EBehaviorType: quest nodes run natively. Possible
+  route: a config mod with a quest whose SetAIBehavior node is triggered by a signal that the
+  Lua mod sends (`AA:XTryReceiveSignal(str Guid)`?). Next: read how GSC's own quest .cfg files
+  use SetAIBehavior/Follow (game data, not another mod).
+
 ## CppMediator — GSC's Blueprint function library (263 members)
 Call on the class default object: `StaticFindObject("/Script/Stalker2.Default__CppMediator")`.
 Seen in dump, not yet tested:
