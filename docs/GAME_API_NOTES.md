@@ -107,6 +107,18 @@ node types that drive NPCs, per the dump:
   Lua mod sends (`AA:XTryReceiveSignal(str Guid)`?). Next: read how GSC's own quest .cfg files
   use SetAIBehavior/Follow (game data, not another mod).
 
+## Relations (for a companion who fights the player's enemies)
+In combat the NPC's own AI takes over and ignores XAddMoveTo; he only fights his faction's
+enemies (717 = Ward, not hostile to Mercs; seen 2026-12-11).
+- `AI2:XSetRelation(int FirstUID, int SecondUID, int Relation)` — per NPC pair. Value scale
+  unknown (ERelationLevel 0–4 or the config points scale?), to test.
+- `AM:GetRelationBetween(int LHS, int RHS)` — no return value (prints somewhere?).
+- `AI2:XSetRelationBetweenFactions(str, str, int)`, `AA:XSetRelationsInRadius(float, int)`.
+- `ERelationLevel`: Enemy 0, Disaffection 1, Neutral 2, Friend 3, Self 4.
+  `EFactionRelationType`: Neutral 0, Friend 1, Enemy 2. `ESetRelationType`: Default 0, Force 1.
+- `CppMediator:GetFocusedEnemy(Obj) -> Obj`; `PC:GetLastCrosshairRelation() -> enum`.
+- Quest nodes: ChangeRelationships, ChangeFaction.
+
 ## CppMediator — GSC's Blueprint function library (263 members)
 Call on the class default object: `StaticFindObject("/Script/Stalker2.Default__CppMediator")`.
 Seen in dump, not yet tested:

@@ -263,9 +263,9 @@ RegisterConsoleCommandHandler("poputnyk_call", function(_, params, ar)
     end
     local args = {}
     for i = 3, #params do args[#args + 1] = parse_arg(params[i]) end
-    local ok, err = pcall(function() return mgr[fn](mgr, table.unpack(args)) end)
+    local ok, ret = pcall(function() return mgr[fn](mgr, table.unpack(args)) end)
     local msg = "call " .. group .. ":" .. fn .. "(" .. table.concat(params, " ", 3) .. ") -> "
-        .. (ok and "ok" or ("error: " .. tostring(err)))
+        .. (ok and ("ok" .. (ret ~= nil and (" = " .. tostring(ret)) or "")) or ("error: " .. tostring(ret)))
     log(msg)
     ar:Log(msg)
     return true
@@ -283,6 +283,15 @@ RegisterConsoleCommandHandler("poputnyk_npcs", function(_, params, ar)
         ar:Log(tostring(found))
         return true
     end
+    local ok1, head = pcall(function()
+        local player = get_player()
+        local enemy = mediator():GetFocusedEnemy(player)
+        return string.format("player guid=%s focused_enemy=%s", tostring(mediator():GetGUID(player)),
+            (enemy and enemy:IsValid()) and tostring(mediator():GetGUID(enemy)) or "none")
+    end)
+    if not ok1 then head = "player error: " .. tostring(head) end
+    log(head)
+    ar:Log(head)
     for _, e in ipairs(found) do
         local npc = e.npc
         local ok2, msg = pcall(function()
