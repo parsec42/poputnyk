@@ -1,4 +1,27 @@
-# Draft message to Danyo123 (Nexus) — Thomas sends this himself
+# Danyo123 (Zone Companion) — permission and conditions
+
+## Outcome (Nexus private messages, 2026-12-10 → 2026-12-11)
+We asked whether we may use Zone Companion as the base for a standalone companion mod with its
+own voice/LLM app. Danyo123 (no time to collaborate) answered on 2026-12-11. His conditions:
+
+- We may **use parts of Zone Companion to solve specific problems** — "for example, the follow
+  behaviour".
+- **No re-upload or published copy** of his entire mod.
+- If we use any part: **proper credit and a link to his mod page.**
+- Those parts **must not be offered through Donation Points or paid access.**
+- He may help with smaller things when he has time.
+
+Full conversation: kept privately by Thomas (not in this public repo).
+
+### What this means for us
+- Code derived from Zone Companion is **not MIT**: it goes in its own folder with a NOTICE
+  stating his conditions, separate from our MIT code, and the README credits him with a link.
+- Nexus: no Donation Points for any file that contains his parts (see RELEASE.md).
+- Players may still install Zone Companion itself as a separate requirement.
+
+---
+
+## Original draft (not sent — Thomas wrote his own message)
 
 Hi Danyo,
 

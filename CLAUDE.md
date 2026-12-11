@@ -28,6 +28,9 @@ Always work on the lowest unfinished phase. Do not skip Phase 0/1 gates.
 5. **Respect other modders.** Do not copy, decompile or patch files from other mods
    (e.g. Danyo123's T.A.L.K.E.R./Zone Companion forbid modification without permission).
    Interop only via their public behaviour or with written permission.
+   Danyo123 gave permission for parts of Zone Companion on 2026-12-11, with conditions
+   (credit + link, no copy of the whole mod, no Donation Points/paid access, not MIT):
+   see `docs/outreach/danyo123.md` before using anything of his.
 6. **Game patches break hooks.** Every engine hook / signature lives in one place
    (`game-mod/*/signatures`) and logs clearly when not found, then disables itself
    instead of crashing.

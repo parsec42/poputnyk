@@ -61,3 +61,5 @@ Secret `UEPSEUDO_TOKEN`: fine-grained token of a GitHub account linked to Epic G
 - [ ] Tag pushed, all jobs green
 - [ ] VirusTotal scan link added to the Nexus description
 - [ ] Nexus page: requirements (UE4SS) and installation steps up to date
+- [ ] If the release contains parts of Danyo123's Zone Companion: Donation Points **off** for it,
+      credit + link to his mod page in README and on the Nexus page (docs/outreach/danyo123.md)

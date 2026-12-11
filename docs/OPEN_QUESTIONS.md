@@ -1,6 +1,7 @@
 # Open questions
 - Can a Workshop item updated via SteamCMD (not Zone Kit) be loaded by the game? (see RELEASE.md)
-- Does Danyo123 allow an external interface for Zone Companion? (Phase 0.4)
+- ~~Does Danyo123 allow an external interface for Zone Companion?~~ Answered 2026-12-11: parts may
+  be used with conditions, see `docs/outreach/danyo123.md`.
 - Which NPC orders are exposed to Blueprints/UE4SS (follow, move-to, cover, attack)?
 - Raon-1 nano: needs KRAFTON's llama.cpp fork — worth shipping a custom llama-server build?
 - `ue4ss-bridge` (named in CLAUDE.md as a pip package for live inspection) could not be found
