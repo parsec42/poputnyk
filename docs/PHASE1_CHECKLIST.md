@@ -74,6 +74,9 @@ You may get a short list of things to try in Live View if the dump alone is not 
 Each round: update `Mods\PoputnykBridge` from the repo, start the game, test, send `UE4SS.log`
 plus a sentence about what the NPC did. (UE4SS hot reload, Ctrl+R, works in the dev
 setup with only UE4SS; it crashed with MagazinesRechambered/Zone Companion installed.)
+To watch the log from another PC over SSH (Windows OpenSSH on the game PC):
+`tools/ue4ss-log.sh [-p] <ssh-host>` follows it live, also across game restarts; `-p` shows
+only our mod's lines and hot reloads.
 
 | Task | Test |
 |---|---|
