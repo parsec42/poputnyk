@@ -6,7 +6,7 @@
 local TAG = "[Poputnyk] "
 local function log(msg) print(TAG .. tostring(msg) .. "\n") end
 
-local Companion = { npc = nil, order = "none" }
+local Companion = { npc = nil, uid = nil, order = "none" }
 local Config = {}  -- filled from config.ini below
 
 -- GSC developer console managers (CustomConsoleManagerAM, ...): see GAME_API_NOTES.md
@@ -16,25 +16,54 @@ local function console_manager(group)
     return nil
 end
 
--- Interim until Lua can find UIDs itself: [Companion] uid in config.ini.
+local UEHelpers = require("UEHelpers")
+
+-- GSC's Blueprint function library; GetGUID(npc) is the NPC UID (GAME_API_NOTES.md)
+local function mediator()
+    local med = StaticFindObject("/Script/Stalker2.Default__CppMediator")
+    if not (med and med:IsValid()) then error("CppMediator not found") end
+    return med
+end
+
+-- NPCs (BP_AI_Human_C) within radius_m metres of the player, nearest first.
+local function npcs_near(radius_m)
+    local player = UEHelpers.GetPlayer()
+    if not (player and player:IsValid()) then error("player not found") end
+    local p = player:K2_GetActorLocation()
+    local found = {}
+    for _, npc in ipairs(FindAllOf("BP_AI_Human_C") or {}) do
+        if npc:IsValid() then
+            local l = npc:K2_GetActorLocation()
+            local d = math.sqrt((l.X - p.X) ^ 2 + (l.Y - p.Y) ^ 2 + (l.Z - p.Z) ^ 2) / 100
+            if d <= radius_m then found[#found + 1] = { npc = npc, dist_m = d } end
+        end
+    end
+    table.sort(found, function(a, b) return a.dist_m < b.dist_m end)
+    return found
+end
+
 local function companion_uid()
-    local uid = tonumber((Config.Companion or {}).uid)
-    if not uid then error("no [Companion] uid in config.ini") end
-    return uid
+    if not (Companion.npc and Companion.npc:IsValid()) then
+        error("no companion - press the take_along key next to a stalker")
+    end
+    return Companion.uid
 end
 
--- ---------------------------------------------------------------------------
--- Stubs to implement once the game API is known (Phase 1.2)
--- ---------------------------------------------------------------------------
-local function find_player()
-    -- e.g. FindFirstOf("<PlayerCharacterClass>") — class name TBD, see GAME_API_NOTES.md
-    return nil
+-- Phase 1.3: the nearest living NPC within [Companion] take_along_radius becomes the companion.
+-- Not yet checked: whether he is friendly (no reflected relation getter found so far).
+local function take_along()
+    local radius = tonumber((Config.Companion or {}).take_along_radius) or 5
+    for _, e in ipairs(npcs_near(radius)) do
+        if e.npc:IsAlive() and not e.npc:IsCurrentPlayer() then
+            Companion.npc, Companion.uid, Companion.order = e.npc, mediator():GetGUID(e.npc), "none"
+            log(string.format("companion: uid %d at %.0f m (%s)",
+                Companion.uid, e.dist_m, e.npc:GetFName():ToString()))
+            return
+        end
+    end
+    log("take_along: no living NPC within " .. radius .. " m")
 end
-
-local function pick_companion()
-    -- Phase 1.3: nearest friendly stalker, or a spawned one.
-    return nil
-end
+local Controls = { take_along = take_along }  -- player-side keys, not companion actions
 
 local Orders = {}
 function Orders.follow()        log("order: follow (TODO)") end
@@ -56,8 +85,6 @@ function Orders.free_fire()     log("order: free_fire (TODO)") end
 local function execute(action)
     local fn = Orders[action]
     if not fn then return false, "unknown_action" end
-    if not Companion.npc then Companion.npc = pick_companion() end
-    -- if not Companion.npc then return false, "no_companion" end  -- enable after 1.3
     local ok, err = pcall(fn)
     if ok then Companion.order = action end
     return ok, err
@@ -109,15 +136,21 @@ Config = load_config()
 -- ---------------------------------------------------------------------------
 for action, key_name in pairs(Config.Keys or {}) do
     local key = Key[key_name]
-    if not Orders[action] then
+    local run
+    if Orders[action] then
+        run = function() return execute(action) end
+    elseif Controls[action] then
+        run = function() return pcall(Controls[action]) end
+    end
+    if not run then
         log("config: unknown action '" .. action .. "' - skipped")
     elseif key == nil then
         log("config: unknown key '" .. key_name .. "' for " .. action .. " - skipped")
     else
         RegisterKeyBind(key, function()
             ExecuteInGameThread(function()
-                local ok, err = execute(action)
-                if not ok then log("order failed: " .. action .. " " .. tostring(err)) end
+                local ok, err = run()
+                if not ok then log("failed: " .. action .. " " .. tostring(err)) end
             end)
         end)
         log("hotkey " .. key_name .. " -> " .. action)
@@ -161,36 +194,25 @@ end)
 -- GUID from CppMediator:GetGUID, to check it against XShowUnitAndSquadUIDs.
 --   poputnyk_npcs [radius in metres, default 30]
 -- ---------------------------------------------------------------------------
-local UEHelpers = require("UEHelpers")
-
 RegisterConsoleCommandHandler("poputnyk_npcs", function(_, params, ar)
-    local radius = (tonumber(params[1]) or 30) * 100  -- UE units are cm
-    local player = UEHelpers.GetPlayer()
-    local med = StaticFindObject("/Script/Stalker2.Default__CppMediator")
-    if not (player and player:IsValid() and med and med:IsValid()) then
-        ar:Log("player or CppMediator not found")
+    local radius = tonumber(params[1]) or 30
+    local ok, found = pcall(npcs_near, radius)
+    if not ok then
+        ar:Log(tostring(found))
         return true
     end
-    local p = player:K2_GetActorLocation()
-    local count = 0
-    for _, npc in ipairs(FindAllOf("BP_AI_Human_C") or {}) do
-        if npc:IsValid() then
-            local l = npc:K2_GetActorLocation()
-            local d = math.sqrt((l.X - p.X) ^ 2 + (l.Y - p.Y) ^ 2 + (l.Z - p.Z) ^ 2)
-            if d <= radius then
-                count = count + 1
-                local ok, msg = pcall(function()
-                    return string.format("npc guid=%s dist=%.0fm hp=%.2f alive=%s player=%s %s",
-                        tostring(med:GetGUID(npc)), d / 100, npc:GetHP(), tostring(npc:IsAlive()),
-                        tostring(npc:IsCurrentPlayer()), npc:GetFName():ToString())
-                end)
-                if not ok then msg = "npc error: " .. tostring(msg) end
-                log(msg)
-                ar:Log(msg)
-            end
-        end
+    for _, e in ipairs(found) do
+        local npc = e.npc
+        local ok2, msg = pcall(function()
+            return string.format("npc guid=%s dist=%.0fm hp=%.2f alive=%s player=%s %s",
+                tostring(mediator():GetGUID(npc)), e.dist_m, npc:GetHP(), tostring(npc:IsAlive()),
+                tostring(npc:IsCurrentPlayer()), npc:GetFName():ToString())
+        end)
+        if not ok2 then msg = "npc error: " .. tostring(msg) end
+        log(msg)
+        ar:Log(msg)
     end
-    ar:Log(count .. " npc(s) within " .. radius / 100 .. " m")
+    ar:Log(#found .. " npc(s) within " .. radius .. " m")
     return true
 end)
 
