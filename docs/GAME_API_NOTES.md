@@ -12,10 +12,11 @@ version and date. Format: `Name — what it does — how found — verified on <
   `GenerateSDK()`, `DumpAllActors()`.
 - Game keys to avoid for our binds (UE4SS does not swallow keys): F5 quicksave, F8 quickload,
   numpad (moves the camera, tested 2026-12-11).
-- UE4SS Lua is 5.4. **Do not use UE4SS hot reload (Ctrl+R)**: it re-installs *all* mods,
-  C++ ones included, and crashed the game on heliod 2026-12-11 while restarting
-  MagazinesRechamberedNative (also loaded: UObjectCacheMod, ZoneCompanion). Plain R does not
-  trigger it. `EnableHotReloadSystem = 0` on heliod again.
+- UE4SS Lua is 5.4. UE4SS hot reload (Ctrl+R) re-installs *all* mods, C++ ones included.
+  It crashed the game on heliod 2026-12-11 while restarting MagazinesRechamberedNative (also
+  loaded: UObjectCacheMod, ZoneCompanion). In the dev setup (Vortex profile "Poputnyk dev":
+  only the UE4SS package, C++ mod UObjectCacheMod) it **works**, verified 2026-12-11; one press
+  can reload 2–3 times (key repeat), harmless. Plain R does not trigger it.
 
 Source of everything below unless noted: `UE4SS_ObjectDump.txt` (Ctrl+J) on build 26123434,
 2026-12-11, near friendly stalkers. Dumps live outside the repo in
@@ -42,7 +43,8 @@ GSC-native. Reachable from UE4SS: the `Obj` class and the developer console mana
   `IsZombie`, `IsCurrentPlayer`, ... ; `Agent:IsInThreat`. Setter `Obj:SetTargetUID(UID)`.
 - **No reflected way to read an NPC's UID** (struct `Stalker2.UID {int UID}`); UIDs appear in
   `BriefDamageData:AttackerUID`, `CommonHitArgs:DamageDealerUID`, `DialogFolderInfo:MemberUID`.
-  Manual: console `XShowUnitAndSquadUIDs <Radius>` draws UIDs over NPCs.
+  Manual: console `XShowUnitAndSquadUIDs <Radius>` draws UIDs over NPCs. Radius is in
+  **centimetres**: `3000` = 30 m (`30` shows nothing).
 
 ## AI controller / orders — GSC developer console commands
 Reflected `UFUNCTION`s on `Stalker2.CustomConsoleManager*` classes. Live instances hang off
@@ -51,7 +53,7 @@ In game: console via F10 / Tilde (ConsoleEnablerMod). From Lua: call on the inst
 (e.g. `FindFirstOf("CustomConsoleManagerAM"):XMoveToPlayer(uid, 3)`) — not tested yet.
 - `AM:XMoveToPlayer(int NPC_UID, EMovementBehaviour Behaviour)` — candidate for follow / fall back
   - Verified 2026-12-11: typed in the console (`XMoveToPlayer 717 3`, `... Run`,
-    `... EMovementBehaviour::Run`) it does nothing visible. `XShowUnitAndSquadUIDs 30` works
+    `... EMovementBehaviour::Run`) it does nothing visible. `XShowUnitAndSquadUIDs 3000` works
     (shows `uid: 717__squad_hex: 0x280003fc, is protected: 0`). Called directly from Lua
     (`poputnyk_call AM XMoveToPlayer 717 3`) it also does nothing → likely stripped in shipping.
 - `AM:XAddMoveTo(int UID)` — **verified 2026-12-11: NPC 717 moves** when called from Lua
@@ -71,8 +73,10 @@ In game: console via F10 / Tilde (ConsoleEnablerMod). From Lua: call on the inst
 ## CppMediator — GSC's Blueprint function library (263 members)
 Call on the class default object: `StaticFindObject("/Script/Stalker2.Default__CppMediator")`.
 Seen in dump, not yet tested:
-- `GetGUID(Actor) -> int`, `HasValidGUID(Actor) -> bool`, `GetActorByGuid(struct) -> Actor` —
-  possibly the NPC UID that `XAddMoveTo` needs (test: dev command `poputnyk_npcs`).
+- `GetGUID(Actor) -> int` **is the NPC UID** that `XAddMoveTo`/`XShowUnitAndSquadUIDs` use:
+  verified 2026-12-11, `GetGUID` on a `BP_AI_Human_C` returned 717 for the NPC shown as
+  "uid: 717" (dev command `poputnyk_npcs [metres]`). `HasValidGUID(Actor) -> bool`,
+  `GetActorByGuid(struct) -> Actor` not tested yet.
 - `GetFocusedEnemy(Obj) -> Obj` — for attack_target (the player's current enemy).
 - `ObjGetHP(Obj)`, `IsObjAlive(Obj)`, `IsMoving(Actor)`, `IsWalking(Actor)`,
   `IsFarAwayFromPlayer(Location)`, `IsPlayerCloseToLocation(Location, Distance)`.

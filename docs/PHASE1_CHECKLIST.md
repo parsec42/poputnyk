@@ -72,8 +72,8 @@ You may get a short list of things to try in Live View if the dump alone is not 
 
 ## Step E — Test rounds (tasks 1.3–1.6)
 Each round: update `Mods\PoputnykBridge` from the repo, start the game, test, send `UE4SS.log`
-plus a sentence about what the NPC did. (Do not use UE4SS hot reload, Ctrl+R: it also
-reloads C++ mods and crashed the game with MagazinesRechambered installed.)
+plus a sentence about what the NPC did. (UE4SS hot reload, Ctrl+R, works in the dev
+setup with only UE4SS; it crashed with MagazinesRechambered/Zone Companion installed.)
 
 | Task | Test |
 |---|---|
