@@ -6,7 +6,7 @@
 local TAG = "[Poputnyk] "
 local function log(msg) print(TAG .. tostring(msg) .. "\n") end
 
-local Companion = { npc = nil, uid = nil, order = "none", halted = false }
+local Companion = { npc = nil, uid = nil, order = "none", halted = false, speed = nil }
 local Config = {}  -- filled from config.ini below
 
 -- GSC developer console managers (CustomConsoleManagerAM, ...): see GAME_API_NOTES.md
@@ -57,10 +57,21 @@ local function companion_uid()
     return Companion.uid
 end
 
--- Follow halts the companion by switching off his path following (Agent:TogglePathFollowingComponent).
--- Switch it back on before anything else moves him, or he can no longer walk at all.
+-- Follow halts the companion with Obj:SetSpeedMultiplier(0) (switching off his path following
+-- did not stop him, 2026-12-11). Restore his speed before anything else moves him.
+local function halt(npc)
+    Companion.speed = npc:GetSpeedMultiplier()
+    npc:SetSpeedMultiplier(0)
+    Companion.halted = true
+end
+
 local function release(npc)
-    if npc and npc:IsValid() then npc:TogglePathFollowingComponent(true) end
+    if npc and npc:IsValid() then
+        -- Checks the speed itself: after a hot reload Companion.halted is lost (F7 frees him).
+        if npc:GetSpeedMultiplier() == 0 then npc:SetSpeedMultiplier(Companion.speed or 1) end
+        -- Repairs NPCs left without path following by the previous halt method; remove later.
+        npc:TogglePathFollowingComponent(true)
+    end
     Companion.halted = false
 end
 
@@ -71,7 +82,7 @@ local function take_along()
     for _, e in ipairs(npcs_near(radius)) do
         if e.npc:IsAlive() and not e.npc:IsCurrentPlayer() then
             release(Companion.npc)
-            release(e.npc)  -- also repairs an NPC left halted by a hot reload
+            release(e.npc)
             Companion.npc, Companion.uid, Companion.order = e.npc, mediator():GetGUID(e.npc), "none"
             log(string.format("companion: uid %d at %.0f m (%s)",
                 Companion.uid, e.dist_m, e.npc:GetFName():ToString()))
@@ -215,8 +226,7 @@ LoopAsync(follow_interval, function()
                 local d = dist_m(player, Companion.npc)
                 if d <= stop_distance then
                     if not Companion.halted then
-                        Companion.npc:TogglePathFollowingComponent(false)
-                        Companion.halted = true
+                        halt(Companion.npc)
                         log(string.format("follow: %.1f m away -> halted", d))
                     end
                 elseif d > follow_distance then
