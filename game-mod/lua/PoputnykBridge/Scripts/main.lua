@@ -102,6 +102,38 @@ for action, key_name in pairs(Config.Keys or {}) do
     end
 end
 
+-- ---------------------------------------------------------------------------
+-- Dev console command (Phase 1 discovery): call a GSC console-manager function
+-- directly, bypassing the console's own argument parsing (enums as numbers).
+--   poputnyk_call <AM|AI2|VD|OP|AA|...> <Function> [args...]
+--   e.g. poputnyk_call AM XMoveToPlayer 717 3
+-- ---------------------------------------------------------------------------
+local function parse_arg(a)
+    if a == "true" then return true elseif a == "false" then return false end
+    return tonumber(a) or a
+end
+
+RegisterConsoleCommandHandler("poputnyk_call", function(_, params, ar)
+    local group, fn = params[1], params[2]
+    if not group or not fn then
+        ar:Log("usage: poputnyk_call <AM|AI2|VD|OP|AA|...> <Function> [args...]")
+        return true
+    end
+    local mgr = FindFirstOf("CustomConsoleManager" .. group)
+    if not mgr or not mgr:IsValid() then
+        ar:Log("CustomConsoleManager" .. group .. " not found")
+        return true
+    end
+    local args = {}
+    for i = 3, #params do args[#args + 1] = parse_arg(params[i]) end
+    local ok, err = pcall(function() return mgr[fn](mgr, table.unpack(args)) end)
+    local msg = "call " .. group .. ":" .. fn .. "(" .. table.concat(params, " ", 3) .. ") -> "
+        .. (ok and "ok" or ("error: " .. tostring(err)))
+    log(msg)
+    ar:Log(msg)
+    return true
+end)
+
 -- Phase 2.1: luasocket server on 127.0.0.1:47017 goes here (see docs/PROTOCOL.md).
 -- Keep socket work non-blocking (settimeout(0)) and poll from a LoopAsync timer.
 

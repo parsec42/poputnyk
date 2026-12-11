@@ -47,6 +47,10 @@ Reflected `UFUNCTION`s on `Stalker2.CustomConsoleManager*` classes. Live instanc
 In game: console via F10 / Tilde (ConsoleEnablerMod). From Lua: call on the instance
 (e.g. `FindFirstOf("CustomConsoleManagerAM"):XMoveToPlayer(uid, 3)`) — not tested yet.
 - `AM:XMoveToPlayer(int NPC_UID, EMovementBehaviour Behaviour)` — candidate for follow / fall back
+  - Verified 2026-12-11: typed in the console (`XMoveToPlayer 717 3`, `... Run`,
+    `... EMovementBehaviour::Run`) it does nothing visible. `XShowUnitAndSquadUIDs 30` works
+    (shows `uid: 717__squad_hex: 0x280003fc, is protected: 0`). Next: direct call from Lua via
+    `poputnyk_call AM XMoveToPlayer 717 3` to rule out console enum parsing.
 - `AM:XAddMoveTo(int UID)`, `AM:XResetAI(int UID)`
 - `AM:XOverrideCombatTacticsInRadius(float Radius, ECombatTactics)` — hold / attack / retreat
 - `AM:XActivateAIFeature(EAIFeature)` / `XDeactivateAIFeature` — global AI toggles
