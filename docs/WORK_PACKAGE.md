@@ -25,7 +25,7 @@ Goal: prove we can control one NPC. No AI yet. Step-by-step for the tester: `doc
       character class, AI controller, and whatever drives "follow", "move to", "take cover",
       "attack target". Record every finding in `docs/GAME_API_NOTES.md`.
 - [ ] 1.3 Spawn or pick one companion NPC (start with a nearby friendly stalker).
-      In progress: `take_along` key (default Page Down) picks the nearest living NPC within
+      In progress: `take_along` key (default F7; Page Down is used by the ZoneTranslator Workshop mod) picks the nearest living NPC within
       `[Companion] take_along_radius`; UID via `CppMediator:GetGUID`. Friendliness not checked yet.
 - [ ] 1.4 Hotkeys from `PoputnykBridge/config.ini`, defaults Ins (follow), Home (hold/guard
       here), Page Up (take cover), Del (attack my target), End (fall back to me). Each logs and
