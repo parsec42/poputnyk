@@ -71,7 +71,8 @@ In game: console via F10 / Tilde (ConsoleEnablerMod). From Lua: call on the inst
   10 m + XResetAI within 3 m: works as a leash; he idles and drifts, then is called back.
   When the player sprints he falls far behind (47 m): XAddMoveTo seems to target the player's
   position at send time (he stops there, then waits for the next send), and he walks/jogs.
-  Trying `OP:XNpcSetStateTag(UID, 4 = ShouldSprint, true)` beyond sprint_distance (untested).
+  `OP:XNpcSetStateTag(UID, 4 = ShouldSprint, true)` is accepted (no error) but has **no
+  effect** on his movement (tested 2026-12-11, code removed again).
 - No per-NPC way to suspend the routine found yet. `EStateTag` (for `OP:XNpcSetStateTag`) is
   only movement/animation states (ShouldWalk 1, ShouldRun 2, Crouch 1024, ...). `EAIFeature`
   (for `AM:XActivateAIFeature`/`XDeactivateAIFeature`, global, no UID) has ALifeDirector 4096,
