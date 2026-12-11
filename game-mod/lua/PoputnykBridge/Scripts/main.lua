@@ -6,7 +6,7 @@
 local TAG = "[Poputnyk] "
 local function log(msg) print(TAG .. tostring(msg) .. "\n") end
 
-local Companion = { npc = nil, uid = nil, order = "none" }
+local Companion = { npc = nil, uid = nil, order = "none", halted = false }
 local Config = {}  -- filled from config.ini below
 
 -- GSC developer console managers (CustomConsoleManagerAM, ...): see GAME_API_NOTES.md
@@ -57,12 +57,21 @@ local function companion_uid()
     return Companion.uid
 end
 
+-- Follow halts the companion by switching off his path following (Agent:TogglePathFollowingComponent).
+-- Switch it back on before anything else moves him, or he can no longer walk at all.
+local function release(npc)
+    if npc and npc:IsValid() then npc:TogglePathFollowingComponent(true) end
+    Companion.halted = false
+end
+
 -- Phase 1.3: the nearest living NPC within [Companion] take_along_radius becomes the companion.
 -- Not yet checked: whether he is friendly (no reflected relation getter found so far).
 local function take_along()
     local radius = tonumber((Config.Companion or {}).take_along_radius) or 5
     for _, e in ipairs(npcs_near(radius)) do
         if e.npc:IsAlive() and not e.npc:IsCurrentPlayer() then
+            release(Companion.npc)
+            release(e.npc)  -- also repairs an NPC left halted by a hot reload
             Companion.npc, Companion.uid, Companion.order = e.npc, mediator():GetGUID(e.npc), "none"
             log(string.format("companion: uid %d at %.0f m (%s)",
                 Companion.uid, e.dist_m, e.npc:GetFName():ToString()))
@@ -101,6 +110,7 @@ function Orders.free_fire()     log("order: free_fire (TODO)") end
 local function execute(action)
     local fn = Orders[action]
     if not fn then return false, "unknown_action" end
+    release(Companion.npc)
     local ok, err = pcall(fn)
     if ok then Companion.order = action end
     return ok, err
@@ -174,12 +184,14 @@ for action, key_name in pairs(Config.Keys or {}) do
 end
 
 -- ---------------------------------------------------------------------------
--- Follow: while the order is "follow", re-send XAddMoveTo when the companion is
--- further away than [Companion] follow_distance and not already heading to the
--- player (each re-send makes him stop and re-plan). Any other order stops it.
+-- Follow: while the order is "follow", halt the companion within stop_distance
+-- (XAddMoveTo walks him right into the player), and re-send XAddMoveTo when he is
+-- further than follow_distance and halted or not already heading to the player
+-- (each re-send makes him stop and re-plan). Any other order stops following.
 -- ---------------------------------------------------------------------------
+local stop_distance = tonumber((Config.Companion or {}).stop_distance) or 3
 local follow_distance = tonumber((Config.Companion or {}).follow_distance) or 10
-local follow_interval = tonumber((Config.Companion or {}).follow_interval_ms) or 1500
+local follow_interval = tonumber((Config.Companion or {}).follow_interval_ms) or 250
 
 -- Speed (m/s) at which npc moves towards target; negative = moving away.
 local function approach_speed(npc, target)
@@ -197,9 +209,16 @@ LoopAsync(follow_interval, function()
                 local uid = companion_uid()
                 local player = get_player()
                 local d = dist_m(player, Companion.npc)
-                if d > follow_distance then
+                if d <= stop_distance then
+                    if not Companion.halted then
+                        Companion.npc:TogglePathFollowingComponent(false)
+                        Companion.halted = true
+                        log(string.format("follow: %.1f m away -> halted", d))
+                    end
+                elseif d > follow_distance then
                     local v = approach_speed(Companion.npc, player)
-                    if v < 0.5 then
+                    if Companion.halted or v < 0.5 then
+                        release(Companion.npc)
                         move_to_player(uid)
                         log(string.format("follow: %.0f m away, approaching at %.1f m/s -> XAddMoveTo(%d)",
                             d, v, uid))
