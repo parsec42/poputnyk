@@ -27,6 +27,7 @@ Goal: prove we can control one NPC. No AI yet. Step-by-step for the tester: `doc
 - [ ] 1.3 Spawn or pick one companion NPC (start with a nearby friendly stalker).
       In progress: `take_along` key (default F7; Page Down is used by the ZoneTranslator Workshop mod) picks the nearest living NPC within
       `[Companion] take_along_radius`; UID via `CppMediator:GetGUID`. Friendliness not checked yet.
+      Follow (Ins) works as a leash (XAddMoveTo + XResetAI, 2026-12-11); fall_back works.
 - [ ] 1.4 Hotkeys from `PoputnykBridge/config.ini`, defaults Ins (follow), Home (hold/guard
       here), Page Up (take cover), Del (attack my target), End (fall back to me). Each logs and
       visibly works. UE4SS does not block game keys, so they must be keys the game ignores:

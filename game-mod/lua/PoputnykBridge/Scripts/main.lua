@@ -66,23 +66,13 @@ local function halt(uid)
     Companion.halted = true
 end
 
-local function release(npc)
-    if npc and npc:IsValid() then
-        -- Repairs NPCs left halted by the two earlier halt methods; remove later.
-        if npc:GetSpeedMultiplier() == 0 then npc:SetSpeedMultiplier(1) end
-        npc:TogglePathFollowingComponent(true)
-    end
-    Companion.halted = false
-end
-
 -- Phase 1.3: the nearest living NPC within [Companion] take_along_radius becomes the companion.
 -- Not yet checked: whether he is friendly (no reflected relation getter found so far).
 local function take_along()
     local radius = tonumber((Config.Companion or {}).take_along_radius) or 5
     for _, e in ipairs(npcs_near(radius)) do
         if e.npc:IsAlive() and not e.npc:IsCurrentPlayer() then
-            release(Companion.npc)
-            release(e.npc)
+            Companion.halted = false
             Companion.npc, Companion.uid, Companion.order = e.npc, mediator():GetGUID(e.npc), "none"
             log(string.format("companion: uid %d at %.0f m (%s)",
                 Companion.uid, e.dist_m, e.npc:GetFName():ToString()))
@@ -121,7 +111,7 @@ function Orders.free_fire()     log("order: free_fire (TODO)") end
 local function execute(action)
     local fn = Orders[action]
     if not fn then return false, "unknown_action" end
-    release(Companion.npc)
+    Companion.halted = false
     local ok, err = pcall(fn)
     if ok then Companion.order = action end
     return ok, err
@@ -232,7 +222,7 @@ LoopAsync(follow_interval, function()
                 elseif d > follow_distance then
                     local v = approach_speed(Companion.npc, player)
                     if wait_ticks == 0 and (Companion.halted or v < 0.5) then
-                        release(Companion.npc)
+                        Companion.halted = false
                         move_to_player(uid)
                         wait_ticks = resend_ticks
                         log(string.format("follow: %.0f m away, approaching at %.1f m/s -> XAddMoveTo(%d)",
