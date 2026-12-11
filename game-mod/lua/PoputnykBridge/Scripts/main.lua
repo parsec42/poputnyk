@@ -209,14 +209,9 @@ local wait_ticks = 0
 local tick_pending = false  -- while the game thread is busy (loading), don't queue more ticks
 local lost_logged = false
 
--- Speed (m/s) at which npc moves towards target; negative = moving away.
-local function approach_speed(npc, target)
-    local v, n, t = npc:GetVelocity(), npc:K2_GetActorLocation(), target:K2_GetActorLocation()
-    local dx, dy, dz = t.X - n.X, t.Y - n.Y, t.Z - n.Z
-    local len = math.sqrt(dx * dx + dy * dy + dz * dz)
-    if len == 0 then return 0 end
-    return (v.X * dx + v.Y * dy + v.Z * dz) / len / 100
-end
+-- Approach speed (m/s, negative = gap growing) from the change in distance since the last
+-- tick. Not GetVelocity(): it reads 0 while an NPC runs (2026-12-11).
+local last_d = nil
 
 LoopAsync(follow_interval, function()
     if wait_ticks > 0 then wait_ticks = wait_ticks - 1 end
@@ -228,13 +223,14 @@ LoopAsync(follow_interval, function()
                 local uid = companion_uid()
                 local player = get_player()
                 local d = dist_m(player, Companion.npc)
+                local v = last_d and (last_d - d) / (follow_interval / 1000) or 0
+                last_d = d
                 if d <= stop_distance then
                     if not Companion.halted then
                         halt(uid)
                         log(string.format("follow: %.1f m away -> halted", d))
                     end
                 elseif d > follow_distance then
-                    local v = approach_speed(Companion.npc, player)
                     if wait_ticks == 0 and (Companion.halted or v < 0.5) then
                         Companion.halted = false
                         move_to_player(uid)
@@ -244,6 +240,7 @@ LoopAsync(follow_interval, function()
                     end
                 end
             end)
+            if not ok then last_d = nil end
             if ok then
                 lost_logged = false
             elseif Companion.uid then

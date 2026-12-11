@@ -138,8 +138,8 @@ Seen in dump, not yet tested:
 - In the later saves (after a quickload at ~19:07) 717 ignores `XAddMoveTo`, even after
   `XResetAI` (both "ok"); in the 18:54 save the 717 there follows. Cause unknown.
 - `GetVelocity()` of a running NPC mostly reads 0 (distance 23 → 15 → 2.7 m in 12 s, logged
-  speed 0.0): his movement does not go through the velocity. The follow loop's
-  "approaching" check is therefore nearly always true; the re-send pause does the work.
+  speed 0.0): his movement does not go through the velocity. The follow loop now measures
+  the approach speed from the change in distance per tick instead.
 - Combat (18:54 save): he ignored the fight until he reached the player, then fought, but
   follow's re-sends kept pulling him out of it. Follow must pause while he fights.
   Candidates (dump, untested): `Agent:IsInThreat() -> bool`, `Obj:IsAiming()`, `Obj:IsShooting()`;
