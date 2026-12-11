@@ -50,9 +50,19 @@ local function npcs_near(radius_m)
     return found
 end
 
+-- Loading a save (or the NPC going offline and back) replaces his actor: find him again by UID.
 local function companion_uid()
+    if not Companion.uid then error("no companion - press the take_along key next to a stalker") end
     if not (Companion.npc and Companion.npc:IsValid()) then
-        error("no companion - press the take_along key next to a stalker")
+        Companion.npc = nil
+        for _, npc in ipairs(FindAllOf("BP_AI_Human_C") or {}) do
+            if npc:IsValid() and mediator():GetGUID(npc) == Companion.uid then
+                Companion.npc = npc
+                log("companion uid " .. Companion.uid .. " found again (" .. npc:GetFName():ToString() .. ")")
+                break
+            end
+        end
+        if not Companion.npc then error("companion uid " .. Companion.uid .. " not in the world") end
     end
     return Companion.uid
 end
@@ -196,6 +206,8 @@ local follow_interval = tonumber((Config.Companion or {}).follow_interval_ms) or
 -- After a re-send he needs time to plan and start moving; re-sending sooner restarts him.
 local resend_ticks = math.ceil((tonumber((Config.Companion or {}).resend_wait_ms) or 3000) / follow_interval)
 local wait_ticks = 0
+local tick_pending = false  -- while the game thread is busy (loading), don't queue more ticks
+local lost_logged = false
 
 -- Speed (m/s) at which npc moves towards target; negative = moving away.
 local function approach_speed(npc, target)
@@ -208,8 +220,10 @@ end
 
 LoopAsync(follow_interval, function()
     if wait_ticks > 0 then wait_ticks = wait_ticks - 1 end
-    if Companion.order == "follow" then
+    if Companion.order == "follow" and not tick_pending then
+        tick_pending = true
         ExecuteInGameThread(function()
+            tick_pending = false
             local ok, err = pcall(function()
                 local uid = companion_uid()
                 local player = get_player()
@@ -230,7 +244,13 @@ LoopAsync(follow_interval, function()
                     end
                 end
             end)
-            if not ok then
+            if ok then
+                lost_logged = false
+            elseif Companion.uid then
+                -- Lost (loading, out of range): keep following, he is found again by UID.
+                if not lost_logged then log("follow: waiting - " .. tostring(err)) end
+                lost_logged = true
+            else
                 Companion.order = "none"
                 log("follow stopped: " .. tostring(err))
             end

@@ -126,6 +126,9 @@ Seen in dump, not yet tested:
   verified 2026-12-11, `GetGUID` on a `BP_AI_Human_C` returned 717 for the NPC shown as
   "uid: 717" (dev command `poputnyk_npcs [metres]`). `HasValidGUID(Actor) -> bool`,
   `GetActorByGuid(struct) -> Actor` not tested yet.
+- Loading a save replaces every NPC actor (717: `BP_AI_Human_C_2147465436` → `..._2147374947`);
+  the UID stays. Keep the UID, not the actor, and look the actor up again (done in
+  `companion_uid()`, 2026-12-11).
 - `GetFocusedEnemy(Obj) -> Obj` — for attack_target (the player's current enemy).
 - `ObjGetHP(Obj)`, `IsObjAlive(Obj)`, `IsMoving(Actor)`, `IsWalking(Actor)`,
   `IsFarAwayFromPlayer(Location)`, `IsPlayerCloseToLocation(Location, Distance)`.
