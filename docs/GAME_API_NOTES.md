@@ -153,5 +153,23 @@ Seen in dump, not yet tested:
 - `MakeInvulnerable(Obj)` / `ResetInvulnerable(Obj)`.
 - `Agent:TogglePathFollowingComponent` exists (params not checked yet).
 
+## Navigation, cover, tactics (dump only, 2026-12-11; for Phase 8)
+- **No UE navmesh in use:** at dump time only `Default__RecastNavMesh` exists, no live
+  RecastNavMesh (one `NavMeshBoundsVolume` is placed in WorldMap_WP). `NavigationSystemV1`
+  queries (`FindPathToLocationSynchronously`, `K2_ProjectPointToNavigation`, ...) are reflected
+  but probably have no data. NPCs navigate with GSC's own native system, which we cannot query;
+  it does the pathing when we give a move order.
+- **The game has a pre-built cover database:** `CoversStorage` (1 live) with 22 loaded
+  `CoversStorageDataChunkActor`s; struct `CoverData {SegStart, SegEnd, Type, Actions,
+  ReliablePoly}`; `ESmartCoverType` Generic, High, Low, BehindTreeCover, NoCover,
+  NoShootingPosition. No reflected functions on it; reading its properties is untested.
+  If readable, cover search = query the game's own covers instead of building our own.
+- `ECombatTactics` None 0, Hold 1, Attack 2, Retreat 3, used by
+  `AM:XOverrideCombatTacticsInRadius(float Radius, ECombatTactics)` (untested; per radius,
+  not per NPC).
+- Avoidance: `DynamicObstacleAvoidanceManager`, `Obj:ShouldAvoidDangerPolygons`,
+  `Agent:SpawnDangerArea`, `IM:XHighlightDangerAreas`: anomaly avoidance looks native.
+- Crouch: `Obj:IsCrouching`, hookable `PC:OnCrouchPressed/Released` (player).
+
 ## World state (area, weather, emission, time)
 ## Events worth hooking

@@ -118,6 +118,34 @@ fuzzed prompts; median reply start < 1.5 s on an 8 GB GPU with the game running.
 
 ---
 
+## Phase 8 — Tactical companion (vision, user 2026-12-11)
+Goal: a stalker who survives the Zone by himself and never breaks immersion. Reflex-level
+behaviour: runs in the mod/bridge without the LLM (golden rule 1); the LLM may only set the
+overall attitude ("careful", "snipe from the hill"). Approach: steer the game's own AI
+(its pathing, cover use, anomaly avoidance) with goals, rather than re-implement it.
+- [ ] 8.0 Prerequisites, each to be found and tested (see GAME_API_NOTES "Navigation, cover,
+      tactics"): move him to **any point** (today only to the player), with a stance
+      (walk/run/crouch); make him aim at a point/target; read the game's cover database;
+      read his weapon type; read nearby enemies with type (human, zombie, snork, bloodsucker).
+- [ ] 8.1 Mirror the player: crouches when the player crouches, aims in the player's
+      direction when the player walks aiming, takes cover near the player's cover.
+- [ ] 8.2 Anomalies: never walks into one (check what the native pathing already avoids,
+      especially on our move orders).
+- [ ] 8.3 Threat response by enemy type: humans/zombies → cover first; snorks/bloodsuckers →
+      high ground (car roof, building). Car roofs are probably not reachable for NPCs; find
+      out, fall back to reachable high ground or a doorway/corridor.
+- [ ] 8.4 Weapon roles: shotgun → assault by bounding cover to cover; assault rifle → mid-range
+      cover, suppressive fire; sniper rifle → stay far back, pick targets off.
+- [ ] 8.5 Terrain awareness: underground, buildings, forest, swamp (area/level name, indoor
+      flag) feeding the choices above.
+- [ ] 8.6 Dynamic cover search: from the game's cover database if readable, else our own
+      (line-of-sight checks from the enemy positions).
+
+**Gate 8:** in a firefight with humans, then with a bloodsucker, he behaves differently and
+sensibly with each weapon class, and never dies to an anomaly.
+
+---
+
 ## Phase 7 — Packaging + release
 - [ ] 7.1 Nuitka one-file `Poputnyk.exe` (brain); models downloaded on first launch with
       checksum verification into `%LOCALAPPDATA%\Poputnyk\models`.
