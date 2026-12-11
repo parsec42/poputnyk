@@ -303,11 +303,9 @@ RegisterConsoleCommandHandler("poputnyk_npcs", function(_, params, ar)
         ar:Log(tostring(found))
         return true
     end
+    -- Not GetFocusedEnemy(player): it crashed the game (access violation, 2026-12-11).
     local ok1, head = pcall(function()
-        local player = get_player()
-        local enemy = mediator():GetFocusedEnemy(player)
-        return string.format("player guid=%s focused_enemy=%s", tostring(mediator():GetGUID(player)),
-            (enemy and enemy:IsValid()) and tostring(mediator():GetGUID(enemy)) or "none")
+        return "player guid=" .. tostring(mediator():GetGUID(get_player()))
     end)
     if not ok1 then head = "player error: " .. tostring(head) end
     log(head)

@@ -116,7 +116,9 @@ enemies (717 = Ward, not hostile to Mercs; seen 2026-12-11).
 - `AI2:XSetRelationBetweenFactions(str, str, int)`, `AA:XSetRelationsInRadius(float, int)`.
 - `ERelationLevel`: Enemy 0, Disaffection 1, Neutral 2, Friend 3, Self 4.
   `EFactionRelationType`: Neutral 0, Friend 1, Enemy 2. `ESetRelationType`: Default 0, Force 1.
-- `CppMediator:GetFocusedEnemy(Obj) -> Obj`; `PC:GetLastCrosshairRelation() -> enum`.
+- `CppMediator:GetFocusedEnemy(Obj) -> Obj`: **called with the player it crashed the game**
+  (EXCEPTION_ACCESS_VIOLATION reading 0x38, 2026-12-11; native crash, pcall cannot catch it).
+  Only try it with an NPC, carefully. `PC:GetLastCrosshairRelation() -> enum` untested.
 - Quest nodes: ChangeRelationships, ChangeFaction.
 
 ## CppMediator — GSC's Blueprint function library (263 members)
