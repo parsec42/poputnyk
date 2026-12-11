@@ -58,6 +58,9 @@ In game: console via F10 / Tilde (ConsoleEnablerMod). From Lua: call on the inst
     (`poputnyk_call AM XMoveToPlayer 717 3`) it also does nothing → likely stripped in shipping.
 - `AM:XAddMoveTo(int UID)` — **verified 2026-12-11: NPC 717 moves** when called from Lua
   (`FindFirstOf("CustomConsoleManagerAM"):XAddMoveTo(717)`). Wired to the fall_back order.
+  Via take_along + End (2026-12-11): NPC 717 walked to the player. NPC 1401 (HP 200, probably
+  a special/quest NPC) ignored it, no error. Open: does the NPC stay or return to his old spot
+  afterwards; which NPCs ignore it (the "is protected" flag of XShowUnitAndSquadUIDs?).
 - `AM:XResetAI(int UID)`
 - `AM:XOverrideCombatTacticsInRadius(float Radius, ECombatTactics)` — hold / attack / retreat
 - `AM:XActivateAIFeature(EAIFeature)` / `XDeactivateAIFeature` — global AI toggles
