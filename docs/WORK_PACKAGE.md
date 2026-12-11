@@ -33,6 +33,14 @@ Goal: prove we can control one NPC. No AI yet. Step-by-step for the tester: `doc
       visibly works. UE4SS does not block game keys, so they must be keys the game ignores:
       F/H/C/A/X, F5/F8 (quicksave/quickload) and the numpad (camera) are all taken.
 - [ ] 1.5 Companion survives save/load and fast travel (or document why not yet).
+- [ ] 1.7 Low-profile default behaviour (user requirement, 2026-12-11): while following he
+      sneaks when the player sneaks, keeps a low profile, and only engages when the player
+      engages or is shot at. Needs, each to be found and tested: player crouching
+      (`Obj:IsCrouching`, hooks `PC:OnCrouchPressed/Released`); making him crouch
+      (`OP:XNpcSetStateTag` Crouch 1024? ShouldSprint had no effect); keeping him from
+      engaging on his own (per-NPC relations via `AI2:XSetRelation`, quest behaviour Pacifist,
+      `AM:XOverrideCombatTacticsInRadius`?); noticing that the player shoots or is hit
+      (damage data carries `DamageDealerUID`). Builds on `hold_fire`/`free_fire`/`protect`.
 - [ ] 1.6 Game-state snapshot function: player position/health, companion position/health,
       current area name, nearby hostiles (count, distance, type), weather/emission flag,
       time of day. Dump as JSON to log every 2 s.
