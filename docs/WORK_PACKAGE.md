@@ -25,9 +25,10 @@ Goal: prove we can control one NPC. No AI yet. Step-by-step for the tester: `doc
       character class, AI controller, and whatever drives "follow", "move to", "take cover",
       "attack target". Record every finding in `docs/GAME_API_NOTES.md`.
 - [ ] 1.3 Spawn or pick one companion NPC (start with a nearby friendly stalker).
-- [ ] 1.4 Hotkeys: F7 (follow), F8 (hold/guard here), F9 (take cover), F10 (attack my target),
-      F11 (fall back to me). Each logs and visibly works. (Originally F/H/C/A/X, but those
-      clash with the game's own keys such as interact, crouch and strafe; `main.lua` uses F7–F11.)
+- [ ] 1.4 Hotkeys: Numpad 1 (follow), 2 (hold/guard here), 3 (take cover), 4 (attack my target),
+      5 (fall back to me). Each logs and visibly works. (Originally F/H/C/A/X, which clash with
+      interact, crouch and strafe; F-keys are out too: F5/F8 are quicksave/quickload, and UE4SS
+      does not block game keys.)
 - [ ] 1.5 Companion survives save/load and fast travel (or document why not yet).
 - [ ] 1.6 Game-state snapshot function: player position/health, companion position/health,
       current area name, nearby hostiles (count, distance, type), weather/emission flag,

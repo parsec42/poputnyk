@@ -43,10 +43,11 @@ end
 
 -- ---------------------------------------------------------------------------
 -- Phase 1.4 hotkeys (run on the game thread)
+-- Numpad, because UE4SS does not block game keys: F5/F8 are quicksave/quickload.
 -- ---------------------------------------------------------------------------
 local binds = {
-    { Key.F7, "follow" }, { Key.F8, "hold" }, { Key.F9, "take_cover" },
-    { Key.F10, "attack_target" }, { Key.F11, "fall_back" },
+    { Key.NUM_ONE, "follow" }, { Key.NUM_TWO, "hold" }, { Key.NUM_THREE, "take_cover" },
+    { Key.NUM_FOUR, "attack_target" }, { Key.NUM_FIVE, "fall_back" },
 }
 for _, b in ipairs(binds) do
     RegisterKeyBind(b[1], function()
@@ -60,4 +61,4 @@ end
 -- Phase 2.1: luasocket server on 127.0.0.1:47017 goes here (see docs/PROTOCOL.md).
 -- Keep socket work non-blocking (settimeout(0)) and poll from a LoopAsync timer.
 
-log("loaded (prototype, protocol v1). Hotkeys F7-F11 are placeholders until Phase 1.4.")
+log("loaded (prototype, protocol v1). Hotkeys Numpad 1-5 are placeholders until Phase 1.4.")
