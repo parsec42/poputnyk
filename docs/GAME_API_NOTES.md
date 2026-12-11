@@ -59,8 +59,15 @@ In game: console via F10 / Tilde (ConsoleEnablerMod). From Lua: call on the inst
 - `AM:XAddMoveTo(int UID)` — **verified 2026-12-11: NPC 717 moves** when called from Lua
   (`FindFirstOf("CustomConsoleManagerAM"):XAddMoveTo(717)`). Wired to the fall_back order.
   Via take_along + End (2026-12-11): NPC 717 walked to the player. NPC 1401 (HP 200, probably
-  a special/quest NPC) ignored it, no error. Open: does the NPC stay or return to his old spot
-  afterwards; which NPCs ignore it (the "is protected" flag of XShowUnitAndSquadUIDs?).
+  a special/quest NPC) ignored it, no error. Afterwards 717 **walked back to his old spot**
+  (his own routine takes over again). Open: which NPCs ignore it (the "is protected" flag of
+  XShowUnitAndSquadUIDs?). Follow is therefore built by re-sending XAddMoveTo on a timer.
+- No per-NPC way to suspend the routine found yet. `EStateTag` (for `OP:XNpcSetStateTag`) is
+  only movement/animation states (ShouldWalk 1, ShouldRun 2, Crouch 1024, ...). `EAIFeature`
+  (for `AM:XActivateAIFeature`/`XDeactivateAIFeature`, global, no UID) has ALifeDirector 4096,
+  LeaveRestrictedArea 8192, ALifePopulationManager 65536, NeedsIncreasing 2097152, All 4194303.
+  Other candidates not tried: `AM:XResetAI(UID)`, `MS:XSetAIStayGoal(ObjUID, AnimPath)`,
+  `AI2:XNeedsSetNeedsValue(Need, Value, UID)`, `AI2:XSetRelation(UID, UID, Relation)`.
 - `AM:XResetAI(int UID)`
 - `AM:XOverrideCombatTacticsInRadius(float Radius, ECombatTactics)` — hold / attack / retreat
 - `AM:XActivateAIFeature(EAIFeature)` / `XDeactivateAIFeature` — global AI toggles

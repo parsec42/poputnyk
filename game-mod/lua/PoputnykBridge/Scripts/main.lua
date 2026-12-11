@@ -25,16 +25,24 @@ local function mediator()
     return med
 end
 
--- NPCs (BP_AI_Human_C) within radius_m metres of the player, nearest first.
-local function npcs_near(radius_m)
+local function get_player()
     local player = UEHelpers.GetPlayer()
     if not (player and player:IsValid()) then error("player not found") end
-    local p = player:K2_GetActorLocation()
+    return player
+end
+
+local function dist_m(a, b)
+    local p, l = a:K2_GetActorLocation(), b:K2_GetActorLocation()
+    return math.sqrt((l.X - p.X) ^ 2 + (l.Y - p.Y) ^ 2 + (l.Z - p.Z) ^ 2) / 100  -- UE units are cm
+end
+
+-- NPCs (BP_AI_Human_C) within radius_m metres of the player, nearest first.
+local function npcs_near(radius_m)
+    local player = get_player()
     local found = {}
     for _, npc in ipairs(FindAllOf("BP_AI_Human_C") or {}) do
         if npc:IsValid() then
-            local l = npc:K2_GetActorLocation()
-            local d = math.sqrt((l.X - p.X) ^ 2 + (l.Y - p.Y) ^ 2 + (l.Z - p.Z) ^ 2) / 100
+            local d = dist_m(player, npc)
             if d <= radius_m then found[#found + 1] = { npc = npc, dist_m = d } end
         end
     end
@@ -65,18 +73,26 @@ local function take_along()
 end
 local Controls = { take_along = take_along }  -- player-side keys, not companion actions
 
+-- XAddMoveTo: the NPC walks to the player once, then returns to his own routine
+-- (verified 2026-12-11). XMoveToPlayer does nothing.
+local function move_to_player(uid)
+    local am = console_manager("AM")
+    if not am then error("CustomConsoleManagerAM not found") end
+    am:XAddMoveTo(uid)
+end
+
 local Orders = {}
-function Orders.follow()        log("order: follow (TODO)") end
+function Orders.follow()
+    -- The follow loop below re-sends XAddMoveTo while this order is active.
+    log("order: follow (companion uid " .. companion_uid() .. ")")
+end
 function Orders.hold()          log("order: hold (TODO)") end
 function Orders.take_cover()    log("order: take_cover (TODO)") end
 function Orders.protect()       log("order: protect (TODO)") end
 function Orders.attack_target() log("order: attack_target (TODO)") end
 function Orders.fall_back()
-    -- XAddMoveTo moved NPC 717 (verified 2026-12-11); XMoveToPlayer does nothing.
     local uid = companion_uid()
-    local am = console_manager("AM")
-    if not am then error("CustomConsoleManagerAM not found") end
-    am:XAddMoveTo(uid)
+    move_to_player(uid)
     log("order: fall_back -> XAddMoveTo(" .. uid .. ")")
 end
 function Orders.hold_fire()     log("order: hold_fire (TODO)") end
@@ -156,6 +172,33 @@ for action, key_name in pairs(Config.Keys or {}) do
         log("hotkey " .. key_name .. " -> " .. action)
     end
 end
+
+-- ---------------------------------------------------------------------------
+-- Follow: while the order is "follow", re-send XAddMoveTo whenever the companion
+-- is further away than [Companion] follow_distance. Any other order stops it.
+-- ---------------------------------------------------------------------------
+local follow_distance = tonumber((Config.Companion or {}).follow_distance) or 6
+local follow_interval = tonumber((Config.Companion or {}).follow_interval_ms) or 1500
+
+LoopAsync(follow_interval, function()
+    if Companion.order == "follow" then
+        ExecuteInGameThread(function()
+            local ok, err = pcall(function()
+                local uid = companion_uid()
+                local d = dist_m(get_player(), Companion.npc)
+                if d > follow_distance then
+                    move_to_player(uid)
+                    log(string.format("follow: %.0f m away -> XAddMoveTo(%d)", d, uid))
+                end
+            end)
+            if not ok then
+                Companion.order = "none"
+                log("follow stopped: " .. tostring(err))
+            end
+        end)
+    end
+    return false  -- keep looping
+end)
 
 -- ---------------------------------------------------------------------------
 -- Dev console command (Phase 1 discovery): call a GSC console-manager function
