@@ -131,8 +131,12 @@ fuzzed prompts; median reply start < 1.5 s on an 8 GB GPU with the game running.
 - [ ] 5.3 Audio plays positionally if the game API allows; otherwise plain playback with a
       radio/PDA filter so it fits the Zone.
 - [ ] 5.4 Interrupt: pressing push-to-talk stops current speech.
+- [ ] 5.5 The voice must fit the Zone (user, 2026-12-12: T.A.L.K.E.R.'s voices do not): a
+      blind listening test of candidate local models/voices against game dialogue; the user
+      picks. Not by cloning the game's voice actors from game audio (real people, no consent).
 
-**Gate 5:** full loop speech → reply audio starts < 2 s median.
+**Gate 5:** full loop speech → reply audio starts < 2 s median, and the user rates the voice
+as fitting the Zone.
 
 ---
 
