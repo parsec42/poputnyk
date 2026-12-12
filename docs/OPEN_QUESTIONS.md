@@ -20,3 +20,10 @@
   scripted state? `XResetAI 717` then `XAddMoveTo 717` by hand: both "ok", he still does not
   move (19:36). Next: does another NPC react (717-specific or global)? Does 717 react in a save
   from before any orders were sent?
+- Final mod loader: UE4SS C++ mod (current plan) or a native plugin via **Ultimate ASI Loader**
+  (github.com/ThirteenAG/Ultimate-ASI-Loader, MIT; Danyo123's mods use it, per the user,
+  2026-12-12)? The ASI loader only injects a DLL; it gives no Unreal reflection (finding
+  objects, calling UFunctions, hooks), which we would have to build ourselves (generated SDK,
+  e.g. Dumper-7, plus pattern scans kept up to date per patch). Gain: no UE4SS for players,
+  one DLL to ship, its crash dumps. Decision: keep UE4SS for Phase 1 discovery (Lua, live
+  view, hot reload); decide at Phase 2 (C++ bridge) or 7.2 (installer) at the latest.
