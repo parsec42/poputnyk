@@ -25,6 +25,13 @@ Poputnyk**: no code, no looking inside his DLL (`ZoneCompanionAsi.dll`, `main.dl
 We build follow etc. on our own findings (game functions, see GAME_API_NOTES.md). Watching his
 mod's visible behaviour in game is fine. We don't ask him for help for now.
 
+### T.A.L.K.E.R. voices (Nexus comments, 2026-12-13)
+Thomas told him he wants to try improving T.A.L.K.E.R.'s voice-over so NPCs sound better and
+closer to the game's own voices. Danyo123: "feel free to experiment a little. I'm curious to
+see what you come up with!" Scope as we read it: experimenting with T.A.L.K.E.R.'s voices,
+for ourselves. Kept as a separate side project outside this repo, so the Zone Companion
+decision above stays intact. Before publishing anything (a voice pack, a fork): ask him.
+
 ---
 
 ## Original draft (not sent — Thomas wrote his own message)

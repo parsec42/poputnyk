@@ -32,6 +32,9 @@ Always work on the lowest unfinished phase. Do not skip Phase 0/1 gates.
    (credit + link, no copy of the whole mod, no Donation Points/paid access, not MIT):
    **Decision 2026-12-11: we do not use his parts at all** (keeps donations possible): don't
    open his DLL or paks; see `docs/outreach/danyo123.md`.
+   **T.A.L.K.E.R. voice experiments: allowed by Danyo123 (Nexus reply, 2026-12-13)**, as a
+   separate side project outside this repo. Nothing from T.A.L.K.E.R. goes into Poputnyk;
+   publishing anything from it needs his OK first. No cloning of real voice actors.
 6. **Game patches break hooks.** Every engine hook / signature lives in one place
    (`game-mod/*/signatures`) and logs clearly when not found, then disables itself
    instead of crashing.
