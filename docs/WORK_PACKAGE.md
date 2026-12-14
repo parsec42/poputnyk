@@ -127,6 +127,8 @@ fuzzed prompts; median reply start < 1.5 s on an 8 GB GPU with the game running.
 ## Phase 5 — Voice
 - [ ] 5.1 TTS interface; Pocket TTS (voice cloned from a 5–10 s sample Thomas records or
       licenses — never clone a real person without consent), Piper fallback.
+      Candidate to test too: Supertonic 3 (Supertone Inc., OpenRAIL-M, ONNX on CPU, speaks
+      uk/ru/en/de/fr/pl; licence forbids impersonating people without consent).
 - [ ] 5.2 Sentence streaming: speak sentence 1 while sentence 2 is generated.
 - [ ] 5.3 Audio plays positionally if the game API allows; otherwise plain playback with a
       radio/PDA filter so it fits the Zone.
